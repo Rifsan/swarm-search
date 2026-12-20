@@ -77,6 +77,10 @@ node scripts/build-dist.js
 
 Contributions are very welcome! Check out [CONTRIBUTING.md](CONTRIBUTING.md) and our [`good first issue`](https://github.com/Rifsan/swarm-search/labels/good%20first%20issue) list.
 
+## Support
+
+SwarmSearch is free and open-source. If you find it useful and want to support ongoing maintenance, you can leave an optional tip via [PayPal](https://www.paypal.com/qrcodes/p2pqrc/EDLXZFCC9PFAN).
+
 ## Privacy, License & Disclaimer
 
 - **Privacy Policy:** See [PRIVACY.md](PRIVACY.md). No developer backend, no analytics, no tracking.

@@ -740,6 +740,18 @@ h1 {
   text-decoration: underline;
 }
 
+.support-mini-link {
+  color: var(--text-muted);
+  font-size: 10.5px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.support-mini-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
 .lang-mini-select {
   padding: 2px 5px;
   border-radius: 6px;

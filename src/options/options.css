@@ -243,6 +243,21 @@ select {
   padding: 0 4px;
 }
 
+.sidebar-support {
+  padding: 0 4px;
+}
+
+.support-link {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.support-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
 /* Main Content */
 .content {
   flex: 1;

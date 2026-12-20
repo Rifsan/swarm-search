@@ -57,6 +57,10 @@ node scripts/build-dist.js
 node --test tests/core.test.js tests/ai.test.js
 ```
 
+## Dukung Pengembangan
+
+SwarmSearch gratis dan open-source. Jika bermanfaat dan Anda ingin mendukung pengembangan lebih lanjut, Anda bisa memberi donasi sukarela melalui [PayPal](https://www.paypal.com/qrcodes/p2pqrc/EDLXZFCC9PFAN).
+
 ## Privasi, Lisensi & Disclaimer
 
 - **Privacy Policy:** Lihat [PRIVACY.md](PRIVACY.md). Semua pengaturan dan API token disimpan lokal di browser Anda tanpa server pengembang atau pelacakan.
