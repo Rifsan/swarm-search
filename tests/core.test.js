@@ -269,3 +269,14 @@ test('analyzeQuery detects Chinese, Japanese, and Russian intents accurately', (
   assert.equal(Intent.analyzeQuery('что такое блокчейн объясни', ruSettings).recommendedEngineId, 'perplexity');
   assert.equal(Intent.analyzeQuery('приватность анонимно без рекламы', ruSettings).recommendedEngineId, 'brave');
 });
+
+test('quick command palette supports keyboard navigation and numbered engine shortcuts', () => {
+  const contentScript = fs.readFileSync(path.join(ROOT, 'src/content/content.js'), 'utf8');
+
+  assert.match(contentScript, /\.ss-modal-chip:focus-visible/);
+  assert.match(contentScript, /aria-keyshortcuts="Alt\+/);
+  assert.match(contentScript, /ev\.key !== 'ArrowDown' && ev\.key !== 'ArrowUp'/);
+  assert.match(contentScript, /ev\.altKey && \/\^\[1-9\]\$\//);
+  assert.match(contentScript, /chip\.focus\(\)/);
+  assert.match(contentScript, /chip\.click\(\)/);
+});
