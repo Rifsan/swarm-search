@@ -7,6 +7,9 @@
   const intentMod =
     globalScope.SwarmSearchIntent ||
     (typeof require === 'function' ? require('./intent.js') : null);
+  const i18nMod =
+    globalScope.SwarmSearchI18n ||
+    (typeof require === 'function' ? require('./i18n.js') : null);
 
   const LLM_PROVIDERS = {
     gemini: {
@@ -510,11 +513,16 @@
       .map((e) => `- ${e.id}: ${e.name} (${e.strength || 'Search engine'})`)
       .join('\n');
 
+    const targetLang = i18nMod
+      ? i18nMod.languageNameForPrompt(settings && settings.language)
+      : 'the same language as the user query';
+
     const systemPrompt = [
-      'Anda adalah router & optimizer mesin pencari cerdas bernama SwarmSearch.',
-      'Pilih search engine terbaik dari daftar engine aktif, optimalkan query agar hasil lebih akurat (tanpa menghilangkan maksud user), dan susun swarmPlan 2-3 engine berbeda.',
-      'Balas HANYA JSON valid dengan struktur:',
-      '{"intentLabel":"...","recommendedEngineId":"<id>","refinedQuery":"...","reason":"... (singkat Bahasa Indonesia)","shouldSwarm":true/false,"swarmPlan":[{"engineId":"<id>","query":"..."}],"confidence":0.0-1.0}',
+      'You are SwarmSearch, a smart search engine router and query optimizer.',
+      'Choose the best search engine from the active engine list, refine the query for better accuracy without changing user intent, and propose a swarmPlan of 2-3 distinct engines.',
+      `Write intentLabel and reason concisely in ${targetLang}.`,
+      'Reply with valid JSON ONLY:',
+      '{"intentLabel":"...","recommendedEngineId":"<id>","refinedQuery":"...","reason":"...","shouldSwarm":true/false,"swarmPlan":[{"engineId":"<id>","query":"..."}],"confidence":0.0-1.0}',
     ].join('\n');
 
     const userPrompt = `Query pengguna: "${baseline.cleanQuery}"\nDaftar engine tersedia:\n${catalog}`;
@@ -609,8 +617,9 @@
       return {
         ok: false,
         needsSetup: true,
-        error:
-          'Tambahkan API Token (Firecrawl, Tavily, Gemini, OpenAI, dll.) di Pengaturan → AI & API Keys untuk mengaktifkan AI Auto-Pilot.',
+        error: i18nMod
+          ? i18nMod.t('aiNeedsSetup', settings && settings.language)
+          : 'Add an API token (Firecrawl, Tavily, Gemini, OpenAI, etc.) in Settings -> AI & API Keys to enable AI Auto-Pilot.',
       };
     }
 
@@ -645,9 +654,13 @@
             .join('\n\n')
         : 'Tidak ada data web live (jawab berdasarkan penalaran terbaik dan sarankan verifikasi lewat sumber).';
 
+      const targetLang = i18nMod
+        ? i18nMod.languageNameForPrompt(settings && settings.language)
+        : 'the same language as the user query';
+
       const systemPrompt = [
-        'Anda adalah asisten AI Auto-Pilot di ekstensi browser SwarmSearch.',
-        'Tugas: rangkum jawaban paling akurat dan ringkas dalam Bahasa Indonesia (atau ikuti bahasa query), beri poin penting, pilih URL terbaik jika ada, dan rekomendasikan langkah selanjutnya.',
+        'You are the AI Auto-Pilot assistant inside the SwarmSearch browser extension.',
+        `Task: summarize the most accurate, concise answer in ${targetLang}, list key bullet points, pick the best URL if available, and suggest next follow-up queries.`,
         'Balas HANYA JSON valid dengan format:',
         '{"summary":"...","keyPoints":["...","..."],"bestUrl":"https://... atau string kosong","recommendedAction":"open_best_url|launch_swarm|open_engine|show_brief","followUps":["query lanjutan 1","query lanjutan 2"]}',
       ].join('\n');

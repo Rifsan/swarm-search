@@ -4,6 +4,9 @@
   const enginesMod =
     globalScope.SwarmSearchEngines ||
     (typeof require === 'function' ? require('./engines.js') : null);
+  const i18nMod =
+    globalScope.SwarmSearchI18n ||
+    (typeof require === 'function' ? require('./i18n.js') : null);
 
   const INTENT_META = {
     coding_repo: {
@@ -97,8 +100,28 @@
       { term: 'boilerplate', w: 4 },
       { term: 'starter template', w: 3.5 },
       { term: 'source code', w: 3.5 },
+      { term: '开源', w: 4.5 },
+      { term: '源码', w: 4.5 },
+      { term: '仓库', w: 4 },
+      { term: 'ライブラリ', w: 4 },
+      { term: 'リポジトリ', w: 4.5 },
+      { term: 'ソースコード', w: 4.5 },
+      { term: 'репозиторий', w: 4.5 },
+      { term: 'библиотека', w: 3.5 },
+      { term: 'исходный код', w: 4.5 },
     ],
     coding_debug: [
+      { term: '报错', w: 4.5 },
+      { term: '错误', w: 3.5 },
+      { term: '代码', w: 3.5 },
+      { term: '调试', w: 4 },
+      { term: 'エラー', w: 4.5 },
+      { term: 'デバッグ', w: 4.5 },
+      { term: 'バグ', w: 3.5 },
+      { term: 'ошибка', w: 4.5 },
+      { term: 'исключение', w: 4 },
+      { term: 'отладка', w: 4 },
+      { term: 'баг', w: 3.5 },
       { term: 'stackoverflow', w: 6 },
       { term: 'stack trace', w: 5 },
       { term: 'traceback', w: 5 },
@@ -155,8 +178,30 @@
       { term: 'et al', w: 4, regex: /\bet al\.?\b/i },
       { term: 'metodologi', w: 4 },
       { term: 'pdf penelitian', w: 5 },
+      { term: '论文', w: 5 },
+      { term: '期刊', w: 4.5 },
+      { term: '文献', w: 4.5 },
+      { term: '学术', w: 4.5 },
+      { term: '論文', w: 5 },
+      { term: '学術', w: 4.5 },
+      { term: '研究', w: 3.8 },
+      { term: 'статья', w: 3.5 },
+      { term: 'исследование', w: 4.5 },
+      { term: 'научная', w: 4.5 },
+      { term: 'диссертация', w: 5 },
     ],
     video: [
+      { term: '视频', w: 4.5 },
+      { term: '教程', w: 3.5 },
+      { term: '预告片', w: 4.5 },
+      { term: '歌曲', w: 4 },
+      { term: '動画', w: 4.5 },
+      { term: '配信', w: 3.8 },
+      { term: '音楽', w: 3.8 },
+      { term: 'видео', w: 4.5 },
+      { term: 'трейлер', w: 4.5 },
+      { term: 'подкаст', w: 4 },
+      { term: 'музыка', w: 3.8 },
       { term: 'youtube', w: 6 },
       { term: 'yt', w: 4, regex: /\byt\b/i },
       { term: 'video', w: 4, regex: /\bvideo\b/i },
@@ -194,8 +239,32 @@
       { term: 'alternative', w: 3 },
       { term: 'tier list', w: 4 },
       { term: 'dibanding', w: 3 },
+      { term: '评测', w: 4.5 },
+      { term: '测评', w: 4.5 },
+      { term: '推荐', w: 3.5 },
+      { term: '对比', w: 4 },
+      { term: '值得买', w: 4.5 },
+      { term: 'レビュー', w: 4.5 },
+      { term: 'おすすめ', w: 3.8 },
+      { term: '比較', w: 4 },
+      { term: '評判', w: 4 },
+      { term: 'отзыв', w: 4.5 },
+      { term: 'обзор', w: 4 },
+      { term: 'лучший', w: 3.5 },
+      { term: 'сравнение', w: 4 },
     ],
     reference: [
+      { term: '百科', w: 5 },
+      { term: '历史', w: 4.5 },
+      { term: '定义', w: 4 },
+      { term: '是谁', w: 4.5 },
+      { term: '歴史', w: 4.5 },
+      { term: '定義', w: 4 },
+      { term: 'ウィキペディア', w: 6 },
+      { term: 'википедия', w: 6 },
+      { term: 'история', w: 4.5 },
+      { term: 'биография', w: 4.5 },
+      { term: 'определение', w: 4 },
       { term: 'wikipedia', w: 6 },
       { term: 'wiki', w: 4.5, regex: /\bwiki\b/i },
       { term: 'biografi', w: 4.5 },
@@ -221,8 +290,31 @@
       { term: 'osint', w: 4.5 },
       { term: 'tor', w: 3.5, regex: /\btor\b/i },
       { term: 'vpn', w: 3.5, regex: /\bvpn\b/i },
+      { term: '隐私', w: 4.5 },
+      { term: '匿名', w: 4.5 },
+      { term: '无广告', w: 4.5 },
+      { term: 'プライバシー', w: 4.5 },
+      { term: '匿名検索', w: 5 },
+      { term: 'приватность', w: 4.5 },
+      { term: 'анонимно', w: 4.5 },
+      { term: 'без рекламы', w: 4.5 },
     ],
     ai_explain: [
+      { term: '什么是', w: 4.5 },
+      { term: '区别', w: 4 },
+      { term: '为什么', w: 3.8 },
+      { term: '如何', w: 3.5 },
+      { term: '解释', w: 4.5 },
+      { term: '总结', w: 4.5 },
+      { term: 'とは', w: 4 },
+      { term: '違い', w: 4.5 },
+      { term: 'なぜ', w: 3.8 },
+      { term: '解説', w: 4.5 },
+      { term: 'まとめ', w: 4 },
+      { term: 'что такое', w: 4.5 },
+      { term: 'почему', w: 3.8 },
+      { term: 'объясни', w: 4.5 },
+      { term: 'разница между', w: 4.5 },
       { term: 'apa itu', w: 4 },
       { term: 'apa perbedaan', w: 4.5 },
       { term: 'bagaimana cara', w: 3.5 },
@@ -346,7 +438,9 @@
           recommendedEngineName: targetEngine.name,
           suggestedSwarmIds: swarmIds,
           groupColor: 'blue',
-          reason: `Dipilih langsung melalui pintasan @${matched.bang || matched.id}.`,
+          reason: i18nMod
+            ? i18nMod.t('reasonManualBang', cfg.language, { bang: matched.bang || matched.id })
+            : `Selected directly via @${matched.bang || matched.id}.`,
           isExplicitBang,
           isExplicitSwarm,
           isExplicitAutoPilot,
@@ -382,12 +476,14 @@
           return {
             cleanQuery,
             intentId: 'custom_rule',
-            intentLabel: rule.name || 'Aturan Kustom',
+            intentLabel: rule.name || 'Custom Rule',
             recommendedEngineId: resolvedId,
             recommendedEngineName: targetEngine ? targetEngine.name : resolvedId,
             suggestedSwarmIds: swarmIds,
             groupColor: 'pink',
-            reason: `Cocok dengan aturan kustom "${hit}".`,
+            reason: i18nMod
+              ? i18nMod.t('reasonCustomRule', cfg.language, { keyword: hit })
+              : `Matched custom rule "${hit}".`,
             isExplicitBang,
             isExplicitSwarm,
             isExplicitAutoPilot,
@@ -422,7 +518,7 @@
 
       // Long natural-language question boost for AI explain
       const wordCount = cleanQuery.split(/\s+/).filter(Boolean).length;
-      if (cleanQuery.endsWith('?')) {
+      if (cleanQuery.endsWith('?') || cleanQuery.endsWith('？')) {
         scores.ai_explain = (scores.ai_explain || 0) + 2.5;
       }
       if (wordCount >= 7) {
@@ -459,16 +555,27 @@
     const confidence =
       bestIntentId === 'general' ? 0.5 : Math.min(0.96, 0.55 + bestScore * 0.08);
 
+    const localizedLabel = i18nMod
+      ? i18nMod.intentLabel(bestIntentId, cfg.language)
+      : meta.label;
+    const localizedReason = i18nMod
+      ? i18nMod.intentReason(bestIntentId, cfg.language)
+      : meta.reason;
+
     const reason = !autoPickOn
-      ? 'Auto-Pick nonaktif — memakai search engine default Anda.'
+      ? i18nMod
+        ? i18nMod.t('reasonAutoPickOff', cfg.language)
+        : 'Auto-Pick is off - using your default search engine.'
       : userOverride
-        ? `Dipetakan khusus oleh Anda untuk kategori ${meta.label}.`
-        : meta.reason;
+        ? i18nMod
+          ? i18nMod.t('reasonUserMapped', cfg.language, { label: localizedLabel })
+          : `Custom mapped by you for ${localizedLabel}.`
+        : localizedReason;
 
     return {
       cleanQuery,
       intentId: bestIntentId,
-      intentLabel: meta.label,
+      intentLabel: localizedLabel,
       recommendedEngineId: resolvedId,
       recommendedEngineName: targetEngine ? targetEngine.name : resolvedId,
       suggestedSwarmIds: swarmIds,

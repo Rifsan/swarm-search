@@ -42,6 +42,7 @@
     autoGroupSwarmTabs: true,
     autoClosePreviousSwarm: false,
     theme: 'system',
+    language: 'auto',
     recentSearches: [],
     aiConfig: clone(aiMod && aiMod.DEFAULT_AI_CONFIG ? aiMod.DEFAULT_AI_CONFIG : FALLBACK_AI_CONFIG),
   };
@@ -161,6 +162,11 @@
     const validThemes = ['system', 'light', 'dark'];
     if (!validThemes.includes(merged.theme)) {
       merged.theme = 'system';
+    }
+
+    const validLanguages = ['auto', 'en', 'id', 'zh', 'ja', 'ru'];
+    if (!validLanguages.includes(merged.language)) {
+      merged.language = 'auto';
     }
 
     return merged;

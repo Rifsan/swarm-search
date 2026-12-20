@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pengaturan - SwarmSearch</title>
+  <title>SwarmSearch - Settings</title>
   <link rel="stylesheet" href="options.css" />
 </head>
 <body>
@@ -13,25 +13,26 @@
         <div class="logo" id="brandLogo"></div>
         <div>
           <h1>SwarmSearch</h1>
-          <p>Custom Engine &amp; Swarm</p>
+          <p data-i18n="optSubtitle">Custom Engine &amp; Swarm</p>
         </div>
       </div>
 
       <nav class="nav">
-        <button class="nav-btn active" data-tab="engines"><span class="nav-ico" data-icon="search"></span><span>Search Engines</span></button>
-        <button class="nav-btn" data-tab="autopick"><span class="nav-ico" data-icon="compass"></span><span>Auto-Pick &amp; Rules</span></button>
-        <button class="nav-btn" data-tab="ai"><span class="nav-ico" data-icon="cpu"></span><span>AI &amp; API Keys</span></button>
-        <button class="nav-btn" data-tab="swarm"><span class="nav-ico" data-icon="layers"></span><span>Tab Swarm Presets</span></button>
-        <button class="nav-btn" data-tab="display"><span class="nav-ico" data-icon="sliders"></span><span>Tampilan &amp; Keamanan</span></button>
+        <button class="nav-btn active" data-tab="engines"><span class="nav-ico" data-icon="search"></span><span data-i18n="navEngines">Search Engines</span></button>
+        <button class="nav-btn" data-tab="autopick"><span class="nav-ico" data-icon="compass"></span><span data-i18n="navAutoPick">Auto-Pick &amp; Rules</span></button>
+        <button class="nav-btn" data-tab="ai"><span class="nav-ico" data-icon="cpu"></span><span data-i18n="navAi">AI &amp; API Keys</span></button>
+        <button class="nav-btn" data-tab="swarm"><span class="nav-ico" data-icon="layers"></span><span data-i18n="navSwarm">Tab Swarm Presets</span></button>
+        <button class="nav-btn" data-tab="display"><span class="nav-ico" data-icon="sliders"></span><span data-i18n="navDisplay">Display &amp; Security</span></button>
       </nav>
 
       <div class="sidebar-footer">
-        <div class="theme-segmented" role="radiogroup" aria-label="Tema tampilan">
-          <button type="button" class="theme-seg-btn" data-set-theme="system" title="Ikuti sistem"><span data-icon="monitor"></span><span>Auto</span></button>
-          <button type="button" class="theme-seg-btn" data-set-theme="light" title="Mode terang"><span data-icon="sun"></span><span>Light</span></button>
-          <button type="button" class="theme-seg-btn" data-set-theme="dark" title="Mode gelap"><span data-icon="moon"></span><span>Dark</span></button>
+        <select id="sidebarLangSelect" class="sidebar-lang-select" aria-label="Language"></select>
+        <div class="theme-segmented" role="radiogroup" aria-label="Theme">
+          <button type="button" class="theme-seg-btn" data-set-theme="system" title="System"><span data-icon="monitor"></span><span>Auto</span></button>
+          <button type="button" class="theme-seg-btn" data-set-theme="light" title="Light"><span data-icon="sun"></span><span>Light</span></button>
+          <button type="button" class="theme-seg-btn" data-set-theme="dark" title="Dark"><span data-icon="moon"></span><span>Dark</span></button>
         </div>
-        <span class="version">v1.2.0 &bull; Lokal &amp; Privat</span>
+        <span class="version">v1.3.0 &bull; <span data-i18n="localAndPrivate">Local &amp; Private</span></span>
       </div>
     </aside>
 
@@ -39,45 +40,45 @@
       <!-- TAB 1: SEARCH ENGINES -->
       <section id="tab-engines" class="tab-panel active">
         <header class="page-head">
-          <h2>Search Engines</h2>
-          <p>Atur engine bawaan, pin ke floating bar, pilih engine default, atau tambahkan search engine kustom berbasis HTTPS.</p>
+          <h2 data-i18n="enginesTitle">Search Engines</h2>
+          <p data-i18n="enginesDesc"></p>
         </header>
 
         <div class="card">
-          <h3>Daftar Engine</h3>
+          <h3 data-i18n="enginesListTitle">Engine List</h3>
           <div id="enginesList" class="list-stack"></div>
         </div>
 
         <div class="card">
-          <h3>Tambah Custom Search Engine</h3>
+          <h3 data-i18n="addCustomEngineTitle">Add Custom Search Engine</h3>
           <form id="customEngineForm" class="form-grid">
             <div class="field">
-              <label for="ceName">Nama Engine</label>
-              <input id="ceName" type="text" placeholder="Contoh: Tokopedia" required />
+              <label for="ceName" data-i18n="labelEngineName">Engine Name</label>
+              <input id="ceName" type="text" placeholder="Tokopedia" required />
             </div>
             <div class="field">
-              <label for="ceShort">Label Pendek (max 4 huruf)</label>
+              <label for="ceShort" data-i18n="labelShortName">Short Label</label>
               <input id="ceShort" type="text" maxlength="4" placeholder="TP" required />
             </div>
             <div class="field">
-              <label for="ceBang">Pintasan @bang</label>
+              <label for="ceBang" data-i18n="labelBang">Shortcut @bang</label>
               <input id="ceBang" type="text" maxlength="12" placeholder="tp" required />
             </div>
             <div class="field">
-              <label for="ceColor">Warna Indikator</label>
+              <label for="ceColor" data-i18n="labelColor">Indicator Color</label>
               <input id="ceColor" type="color" value="#2563eb" />
             </div>
             <div class="field full">
-              <label for="ceUrl">URL Pencarian HTTPS (wajib mengandung <code>%s</code>)</label>
+              <label for="ceUrl" data-i18n="labelSearchUrl">HTTPS Search URL (%s)</label>
               <input id="ceUrl" type="url" placeholder="https://www.tokopedia.com/search?q=%s" required />
-              <div id="ceUrlStatus" class="field-hint">Contoh: https://www.tokopedia.com/search?q=%s</div>
+              <div id="ceUrlStatus" class="field-hint" data-i18n="urlExampleHint"></div>
             </div>
             <div class="field full">
-              <label for="ceStrength">Keterangan Keunggulan (opsional)</label>
-              <input id="ceStrength" type="text" placeholder="Belanja dan cek harga produk lokal Indonesia." />
+              <label for="ceStrength" data-i18n="labelStrength">Strength note</label>
+              <input id="ceStrength" type="text" placeholder="Shopping & price comparison." />
             </div>
             <div class="form-actions full">
-              <button type="submit" class="btn-primary">Tambah Engine</button>
+              <button type="submit" class="btn-primary" data-i18n="addEngineBtn">Add Engine</button>
             </div>
           </form>
         </div>
@@ -86,44 +87,44 @@
       <!-- TAB 2: AUTO-PICK & RULES -->
       <section id="tab-autopick" class="tab-panel">
         <header class="page-head">
-          <h2>Auto-Pick &amp; Aturan Routing</h2>
-          <p>Otomatis mendeteksi maksud pencarian Anda dan mengarahkan ke search engine paling relevan.</p>
+          <h2 data-i18n="autoPickTitle">Auto-Pick &amp; Routing Rules</h2>
+          <p data-i18n="autoPickDesc"></p>
         </header>
 
         <div class="card">
           <label class="setting-row">
             <div>
-              <strong>Aktifkan Auto-Pick Engine Terbaik</strong>
-              <p>Jika dimatikan, pencarian otomatis selalu menggunakan search engine default.</p>
+              <strong data-i18n="enableAutoPick">Enable Smart Auto-Pick</strong>
+              <p data-i18n="enableAutoPickDesc"></p>
             </div>
             <input id="autoPickToggle" type="checkbox" class="switch" />
           </label>
         </div>
 
         <div class="card">
-          <h3>Pemetaan Kategori Intent</h3>
-          <p class="card-sub">Ubah search engine pilihan untuk setiap jenis pencarian.</p>
+          <h3 data-i18n="intentMapTitle">Intent Category Mapping</h3>
+          <p class="card-sub" data-i18n="intentMapDesc"></p>
           <div id="intentMapList" class="list-stack"></div>
         </div>
 
         <div class="card">
-          <h3>Aturan Kata Kunci Kustom (Prioritas Tertinggi)</h3>
-          <p class="card-sub">Jika query mengandung salah satu kata kunci di bawah, langsung arahkan ke engine pilihan Anda.</p>
+          <h3 data-i18n="customRulesTitle">Custom Keyword Rules</h3>
+          <p class="card-sub" data-i18n="customRulesDesc"></p>
           <form id="customRuleForm" class="form-grid">
             <div class="field">
-              <label for="crName">Nama Aturan</label>
-              <input id="crName" type="text" placeholder="Contoh: Belanja" required />
+              <label for="crName" data-i18n="labelRuleName">Rule Name</label>
+              <input id="crName" type="text" placeholder="Shopping" required />
             </div>
             <div class="field">
-              <label for="crEngine">Arahkan ke Engine</label>
+              <label for="crEngine" data-i18n="labelTargetEngine">Route to Engine</label>
               <select id="crEngine"></select>
             </div>
             <div class="field full">
-              <label for="crKeywords">Kata Kunci (pisahkan dengan koma)</label>
-              <input id="crKeywords" type="text" placeholder="beli, harga, toko, diskon, promo" required />
+              <label for="crKeywords" data-i18n="labelKeywords">Keywords</label>
+              <input id="crKeywords" type="text" placeholder="buy, price, store, promo" required />
             </div>
             <div class="form-actions full">
-              <button type="submit" class="btn-primary">Tambah Aturan</button>
+              <button type="submit" class="btn-primary" data-i18n="addRuleBtn">Add Rule</button>
             </div>
           </form>
           <div id="customRulesList" class="list-stack spaced"></div>
@@ -133,88 +134,88 @@
       <!-- TAB 3: AI & API KEYS -->
       <section id="tab-ai" class="tab-panel">
         <header class="page-head">
-          <h2>AI &amp; API Keys</h2>
-          <p>Hubungkan API token Anda (Firecrawl, Tavily, Gemini, OpenAI, OpenRouter, Groq, Perplexity, atau Ollama lokal) untuk akurasi routing lebih tinggi dan AI Auto-Pilot.</p>
+          <h2 data-i18n="aiTitle">AI &amp; API Keys</h2>
+          <p data-i18n="aiDesc"></p>
         </header>
 
         <div class="card">
           <div class="setting-row">
             <div>
-              <strong>Gunakan AI untuk Meningkatkan Akurasi Auto-Pick</strong>
-              <p>Jika token LLM aktif, AI menganalisis maksud query dan mengoptimalkan kata kunci sebelum membuka search engine.</p>
+              <strong data-i18n="enableAiRouting">Use AI to boost Auto-Pick accuracy</strong>
+              <p data-i18n="enableAiRoutingDesc"></p>
             </div>
             <input id="aiRoutingToggle" type="checkbox" class="switch" />
           </div>
 
           <div class="setting-row">
             <div>
-              <strong>Aktifkan AI Auto-Pilot</strong>
-              <p>Otomatis mencari sumber web (Firecrawl/Tavily), merangkum hasil terbaik, dan menyarankan langkah lanjutan.</p>
+              <strong data-i18n="enableAutoPilot">Enable AI Auto-Pilot</strong>
+              <p data-i18n="enableAutoPilotDesc"></p>
             </div>
             <input id="autoPilotToggle" type="checkbox" class="switch" />
           </div>
 
           <div class="setting-row">
             <div>
-              <strong>Mode AI Auto-Pilot</strong>
-              <p>Pilih perilaku saat AI Auto-Pilot dijalankan.</p>
+              <strong data-i18n="autoPilotModeLabel">AI Auto-Pilot Mode</strong>
+              <p data-i18n="autoPilotModeDesc"></p>
             </div>
             <select id="autoPilotModeSelect" class="inline-select">
-              <option value="smart-brief">Smart Brief (Drawer ringkasan + sumber)</option>
-              <option value="full-autopilot">Full Auto-Pilot (Buka tab/swarm otomatis)</option>
-              <option value="research-only">Research Only (Rangkum tanpa buka tab)</option>
+              <option value="smart-brief" data-i18n="modeSmartBrief">Smart Brief</option>
+              <option value="full-autopilot" data-i18n="modeFullAutopilot">Full Auto-Pilot</option>
+              <option value="research-only" data-i18n="modeResearchOnly">Research Only</option>
             </select>
           </div>
         </div>
 
         <div class="card">
-          <h3>Web Search / Crawler API</h3>
-          <p class="card-sub">Digunakan AI Auto-Pilot untuk mengambil hasil web real-time dan isi halaman bersih.</p>
+          <h3 data-i18n="searchApiTitle">Web Search / Crawler API</h3>
+          <p class="card-sub" data-i18n="searchApiDesc"></p>
           <div class="form-grid">
             <div class="field">
-              <label for="searchApiProviderSelect">Provider</label>
+              <label for="searchApiProviderSelect" data-i18n="labelProvider">Provider</label>
               <select id="searchApiProviderSelect">
                 <option value="firecrawl">Firecrawl Search &amp; Scrape</option>
                 <option value="tavily">Tavily AI Search</option>
               </select>
             </div>
             <div class="field">
-              <label for="searchResultLimitSelect">Jumlah Hasil Web</label>
+              <label for="searchResultLimitSelect" data-i18n="labelResultLimit">Result Count</label>
               <select id="searchResultLimitSelect">
-                <option value="3">3 hasil (cepat &amp; hemat kredit)</option>
-                <option value="5">5 hasil (direkomendasikan)</option>
-                <option value="8">8 hasil (riset mendalam)</option>
+                <option value="3" data-i18n="limit3">3 results</option>
+                <option value="5" data-i18n="limit5">5 results</option>
+                <option value="8" data-i18n="limit8">8 results</option>
               </select>
             </div>
             <div class="field full">
-              <label for="searchApiKeyInput">API Token (Firecrawl / Tavily)</label>
+              <label for="searchApiKeyInput" data-i18n="labelSearchApiKey">API Token</label>
               <div class="secret-wrap">
                 <input id="searchApiKeyInput" type="password" placeholder="fc-..." autocomplete="off" />
-                <button type="button" class="btn-ghost" data-toggle-secret="searchApiKeyInput">Lihat</button>
+                <button type="button" class="btn-ghost" data-toggle-secret="searchApiKeyInput" data-i18n="show">Show</button>
               </div>
             </div>
             <div class="field full">
               <label class="mini-toggle" style="width:fit-content">
                 <input id="firecrawlMarkdownToggle" type="checkbox" class="switch-sm" />
-                <span>Ambil markdown konten halaman (Firecrawl - lebih akurat, memakai lebih banyak kredit)</span>
+                <span data-i18n="firecrawlMarkdown">Fetch page markdown</span>
               </label>
             </div>
             <div class="form-actions full between">
-              <span id="searchTestStatus" class="field-hint">Belum diuji.</span>
+              <span id="searchTestStatus" class="field-hint" data-i18n="notTested">Not tested yet.</span>
               <div class="btn-group">
-                <button type="button" id="testSearchApiBtn" class="btn-secondary"><span data-icon="plug"></span><span>Test Koneksi</span></button>
-                <button type="button" id="saveSearchApiBtn" class="btn-primary">Simpan</button>
+                <button type="button" id="testSearchApiBtn" class="btn-secondary"><span data-icon="plug"></span><span data-i18n="testConnection">Test Connection</span></button>
+                <button type="button" id="saveSearchApiBtn" class="btn-primary" data-i18n="save">Save</button>
               </div>
             </div>
           </div>
         </div>
 
         <div class="card">
-          <h3>AI Brain / LLM API</h3>
-          <p class="card-sub">Digunakan untuk klasifikasi intent, optimasi query, dan sintesis jawaban AI Auto-Pilot.</p>
+          <h3 data-i18n="llmApiTitle">AI Brain / LLM API</h3>
+          <p class="card-sub" data-i18n="llmApiDesc"></p>
           <div class="form-grid">
             <div class="field">
-              <label for="llmProviderSelect">Provider</label>
+              <label for="llmProviderSelect" data-i18n="labelProvider">Provider</label>
               <select id="llmProviderSelect">
                 <option value="gemini">Google Gemini</option>
                 <option value="openai">OpenAI</option>
@@ -225,25 +226,25 @@
               </select>
             </div>
             <div class="field">
-              <label for="llmModelInput">Model</label>
+              <label for="llmModelInput" data-i18n="labelModel">Model</label>
               <input id="llmModelInput" type="text" placeholder="gemini-2.5-flash" />
             </div>
             <div id="customEndpointWrap" class="field full hidden">
-              <label for="llmCustomEndpointInput">Endpoint URL (HTTPS atau http://localhost)</label>
+              <label for="llmCustomEndpointInput" data-i18n="labelCustomEndpoint">Endpoint URL</label>
               <input id="llmCustomEndpointInput" type="url" placeholder="http://localhost:11434/v1/chat/completions" />
             </div>
             <div class="field full">
-              <label for="llmApiKeyInput">API Token LLM</label>
+              <label for="llmApiKeyInput" data-i18n="labelLlmApiKey">LLM API Token</label>
               <div class="secret-wrap">
                 <input id="llmApiKeyInput" type="password" placeholder="AIzaSy..." autocomplete="off" />
-                <button type="button" class="btn-ghost" data-toggle-secret="llmApiKeyInput">Lihat</button>
+                <button type="button" class="btn-ghost" data-toggle-secret="llmApiKeyInput" data-i18n="show">Show</button>
               </div>
             </div>
             <div class="form-actions full between">
-              <span id="llmTestStatus" class="field-hint">Belum diuji.</span>
+              <span id="llmTestStatus" class="field-hint" data-i18n="notTested">Not tested yet.</span>
               <div class="btn-group">
-                <button type="button" id="testLlmApiBtn" class="btn-secondary"><span data-icon="plug"></span><span>Test Koneksi</span></button>
-                <button type="button" id="saveLlmApiBtn" class="btn-primary">Simpan</button>
+                <button type="button" id="testLlmApiBtn" class="btn-secondary"><span data-icon="plug"></span><span data-i18n="testConnection">Test Connection</span></button>
+                <button type="button" id="saveLlmApiBtn" class="btn-primary" data-i18n="save">Save</button>
               </div>
             </div>
           </div>
@@ -252,62 +253,62 @@
         <div class="card privacy-note">
           <div class="privacy-head">
             <span data-icon="lock"></span>
-            <strong>Privasi Token Lokal</strong>
+            <strong data-i18n="privacyTokenTitle">Local Token Privacy</strong>
           </div>
-          <p>Semua API token disimpan lokal di <code>chrome.storage.local</code> pada browser Anda dan tidak pernah dikirim ke halaman website yang Anda kunjungi.</p>
+          <p data-i18n="privacyTokenDesc"></p>
         </div>
       </section>
 
       <!-- TAB 4: SWARM PRESETS -->
       <section id="tab-swarm" class="tab-panel">
         <header class="page-head">
-          <h2>Tab Swarm Presets</h2>
-          <p>Buka beberapa search engine terbaik sekaligus dalam satu Tab Group rapi.</p>
+          <h2 data-i18n="swarmTitle">Tab Swarm Presets</h2>
+          <p data-i18n="swarmDesc"></p>
         </header>
 
         <div class="card">
           <label class="setting-row">
             <div>
-              <strong>Otomatis Kelompokkan Tab Swarm (Tab Groups)</strong>
-              <p>Semua tab hasil Swarm digabung rapi dalam satu grup berwarna dengan label query.</p>
+              <strong data-i18n="autoGroupLabel">Auto-Group Swarm Tabs</strong>
+              <p data-i18n="autoGroupDesc"></p>
             </div>
             <input id="autoGroupToggle" type="checkbox" class="switch" />
           </label>
           <label class="setting-row">
             <div>
-              <strong>Tutup Sesi Swarm Sebelumnya Otomatis</strong>
-              <p>Menjaga browser tetap ringan saat memulai pencarian Swarm baru.</p>
+              <strong data-i18n="autoClosePrevLabel">Auto-Close Previous Swarm Session</strong>
+              <p data-i18n="autoClosePrevDesc"></p>
             </div>
             <input id="autoClosePrevToggle" type="checkbox" class="switch" />
           </label>
         </div>
 
         <div class="card">
-          <h3>Daftar Preset Swarm</h3>
+          <h3 data-i18n="presetsListTitle">Preset List</h3>
           <div id="presetsList" class="list-stack"></div>
         </div>
 
         <div class="card">
-          <h3>Buat Preset Swarm Kustom</h3>
+          <h3 data-i18n="addPresetTitle">Create Custom Swarm Preset</h3>
           <form id="customPresetForm" class="form-grid">
             <div class="field">
-              <label for="cpName">Nama Preset</label>
-              <input id="cpName" type="text" placeholder="Contoh: Belanja & Review" required />
+              <label for="cpName" data-i18n="labelPresetName">Preset Name</label>
+              <input id="cpName" type="text" placeholder="Shopping & Reviews" required />
             </div>
             <div class="field">
-              <label for="cpColor">Warna Grup Tab</label>
+              <label for="cpColor" data-i18n="labelGroupColor">Tab Group Color</label>
               <select id="cpColor"></select>
             </div>
             <div class="field full">
-              <label for="cpDesc">Deskripsi Singkat</label>
-              <input id="cpDesc" type="text" placeholder="Cek harga sekaligus lihat ulasan." />
+              <label for="cpDesc" data-i18n="labelDesc">Short Description</label>
+              <input id="cpDesc" type="text" placeholder="Compare prices and read reviews." />
             </div>
             <div class="field full">
-              <label>Pilih Engine (minimal 2)</label>
+              <label data-i18n="labelPickEngines">Select Engines (minimum 2)</label>
               <div id="cpEnginesPicker" class="check-grid"></div>
             </div>
             <div class="form-actions full">
-              <button type="submit" class="btn-primary">Simpan Preset</button>
+              <button type="submit" class="btn-primary" data-i18n="savePresetBtn">Save Preset</button>
             </div>
           </form>
         </div>
@@ -316,103 +317,112 @@
       <!-- TAB 5: DISPLAY & SECURITY -->
       <section id="tab-display" class="tab-panel">
         <header class="page-head">
-          <h2>Tampilan &amp; Keamanan</h2>
-          <p>Sesuaikan tema Light/Dark, perilaku floating switcher bar, SafeSearch, dan pintasan keyboard.</p>
+          <h2 data-i18n="displayTitle">Display &amp; Security</h2>
+          <p data-i18n="displayDesc"></p>
         </header>
 
         <div class="card">
           <div class="setting-row">
             <div>
-              <strong>Tema Tampilan</strong>
-              <p>Sinkron otomatis ke Popup, Pengaturan, Floating Bar, Modal, dan AI Drawer.</p>
+              <strong data-i18n="languageLabel">Language</strong>
+              <p data-i18n="languageDesc"></p>
+            </div>
+            <select id="languageSelect" class="inline-select"></select>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <strong data-i18n="themeLabel">Appearance Theme</strong>
+              <p data-i18n="themeDesc"></p>
             </div>
             <select id="themeSelect" class="inline-select">
-              <option value="system">Ikuti Sistem (Auto)</option>
-              <option value="light">Light Mode</option>
-              <option value="dark">Dark Mode</option>
+              <option value="system" data-i18n="themeSystem">Follow System (Auto)</option>
+              <option value="light" data-i18n="themeLight">Light Mode</option>
+              <option value="dark" data-i18n="themeDark">Dark Mode</option>
             </select>
           </div>
 
           <label class="setting-row">
             <div>
-              <strong>Tampilkan Floating Switcher Bar di Halaman Pencarian</strong>
-              <p>Ganti search engine sekali klik tanpa perlu ketik ulang query.</p>
+              <strong data-i18n="showBarLabel">Show Floating Switcher Bar</strong>
+              <p data-i18n="showBarDesc"></p>
             </div>
             <input id="floatingBarSetting" type="checkbox" class="switch" />
           </label>
 
           <div class="setting-row">
             <div>
-              <strong>Posisi Floating Bar</strong>
-              <p>Pilih lokasi yang paling nyaman di layar Anda.</p>
+              <strong data-i18n="barPositionLabel">Floating Bar Position</strong>
+              <p data-i18n="barPositionDesc"></p>
             </div>
             <select id="barPositionSelect" class="inline-select">
-              <option value="bottom-center">Bawah Tengah</option>
-              <option value="bottom-right">Bawah Kanan</option>
-              <option value="top-right">Atas Kanan</option>
+              <option value="bottom-center" data-i18n="posBottomCenter">Bottom Center</option>
+              <option value="bottom-right" data-i18n="posBottomRight">Bottom Right</option>
+              <option value="top-right" data-i18n="posTopRight">Top Right</option>
             </select>
           </div>
 
           <label class="setting-row">
             <div>
-              <strong>Buka Tab Baru Saat Switch Engine</strong>
-              <p>Jika mati, switch langsung mengganti URL di tab saat ini agar tidak menumpuk tab.</p>
+              <strong data-i18n="openNewTabLabel">Open New Tab When Switching</strong>
+              <p data-i18n="openNewTabDesc"></p>
             </div>
             <input id="openNewTabSetting" type="checkbox" class="switch" />
           </label>
 
           <label class="setting-row">
             <div>
-              <strong>SafeSearch Otomatis</strong>
-              <p>Menambahkan parameter SafeSearch pada engine yang mendukung (Google, Bing, Brave, DDG, Ecosia).</p>
+              <strong data-i18n="safeSearchLabel">Automatic SafeSearch</strong>
+              <p data-i18n="safeSearchDesc"></p>
             </div>
             <input id="safeSearchSetting" type="checkbox" class="switch" />
           </label>
         </div>
 
         <div class="card">
-          <h3>Pintasan &amp; Cara Pakai Cepat</h3>
+          <h3 data-i18n="shortcutsTitle">Shortcuts &amp; Quick Commands</h3>
           <div class="cheat-grid">
             <div class="cheat-item">
               <kbd>Alt + S</kbd>
-              <span>Buka Quick Search Command Palette di halaman mana pun (otomatis mengisi teks yang diblok).</span>
+              <span data-i18n="scAltS"></span>
             </div>
             <div class="cheat-item">
               <kbd>Alt + Shift + S</kbd>
-              <span>Luncurkan Smart Tab Swarm untuk pencarian di tab aktif.</span>
+              <span data-i18n="scAltShiftS"></span>
             </div>
             <div class="cheat-item">
               <kbd>Alt + Shift + A</kbd>
-              <span>Jalankan AI Auto-Pilot untuk menganalisis dan merangkum pencarian aktif.</span>
+              <span data-i18n="scAltShiftA"></span>
             </div>
             <div class="cheat-item">
               <kbd>!ai &lt;query&gt;</kbd>
-              <span>Picu AI Auto-Pilot langsung dari kotak pencarian atau Omnibox.</span>
+              <span data-i18n="scBangAi"></span>
             </div>
             <div class="cheat-item">
               <kbd>sw &lt;query&gt;</kbd>
-              <span>Ketik <code>sw</code> lalu spasi di address bar untuk saran Auto-Pick &amp; Swarm.</span>
+              <span data-i18n="scOmnibox"></span>
             </div>
             <div class="cheat-item">
               <kbd>@gh / @p / @yt</kbd>
-              <span>Paksa engine tertentu langsung (contoh: <code>@gh react table</code>).</span>
+              <span data-i18n="scBang"></span>
             </div>
           </div>
         </div>
 
         <div class="card danger-zone">
-          <h3>Data &amp; Reset</h3>
+          <h3 data-i18n="dangerTitle">Data &amp; Reset</h3>
           <div class="danger-actions">
-            <button id="clearHistoryBtn" class="btn-secondary">Hapus Riwayat Pencarian</button>
-            <button id="resetAllBtn" class="btn-danger">Reset Semua Pengaturan</button>
+            <button id="clearHistoryBtn" class="btn-secondary" data-i18n="clearHistoryBtn">Clear Search History</button>
+            <button id="resetAllBtn" class="btn-danger" data-i18n="resetAllBtn">Reset All Settings</button>
           </div>
         </div>
       </section>
     </main>
   </div>
 
-  <div id="toast" class="toast hidden">Tersimpan</div>
+  <div id="toast" class="toast hidden">Saved</div>
 
+  <script src="../shared/i18n.js"></script>
   <script src="../shared/engines.js"></script>
   <script src="../shared/intent.js"></script>
   <script src="../shared/icons.js"></script>

@@ -1,7 +1,8 @@
 'use strict';
 
-importScripts('shared/engines.js', 'shared/intent.js', 'shared/ai.js', 'shared/storage.js');
+importScripts('shared/i18n.js', 'shared/engines.js', 'shared/intent.js', 'shared/ai.js', 'shared/storage.js');
 
+const I18n = globalThis.SwarmSearchI18n;
 const Engines = globalThis.SwarmSearchEngines;
 const Intent = globalThis.SwarmSearchIntent;
 const AI = globalThis.SwarmSearchAI;
@@ -115,24 +116,25 @@ async function registerContextMenus() {
     contexts: ['selection'],
   });
 
+  const lang = settings.language;
   chrome.contextMenus.create({
     id: 'ss-auto-pick',
     parentId,
-    title: 'Auto-Pick Engine Terbaik',
+    title: I18n.t('ctxAutoPick', lang),
     contexts: ['selection'],
   });
 
   chrome.contextMenus.create({
     id: 'ss-ai-pilot',
     parentId,
-    title: 'AI Auto-Pilot untuk "%s"',
+    title: I18n.t('ctxAiPilot', lang),
     contexts: ['selection'],
   });
 
   chrome.contextMenus.create({
     id: 'ss-smart-swarm',
     parentId,
-    title: 'Buka Smart Tab Swarm',
+    title: I18n.t('ctxSmartSwarm', lang),
     contexts: ['selection'],
   });
 
@@ -148,7 +150,7 @@ async function registerContextMenus() {
     chrome.contextMenus.create({
       id: `ss-engine:${engine.id}`,
       parentId,
-      title: `Cari di ${engine.name}`,
+      title: I18n.t('ctxSearchOn', lang, { engine: engine.name }),
       contexts: ['selection'],
     });
   }
@@ -671,18 +673,29 @@ chrome.omnibox.onInputChanged.addListener(async (text, suggest) => {
   const safeLabel = escapeXml(analysis.intentLabel);
   const safeEngine = escapeXml(analysis.recommendedEngineName);
 
+  const lang = settings.language;
   const suggestions = [
     {
       content: `!auto:${analysis.cleanQuery}`,
-      description: `Auto-Pick <match>${safeEngine}</match> (${safeLabel}) - ${safeQuery}`,
+      description: I18n.t('omniAutoPick', lang, {
+        engine: `<match>${safeEngine}</match>`,
+        label: safeLabel,
+        query: safeQuery,
+      }),
     },
     {
       content: `!ai:${analysis.cleanQuery}`,
-      description: `AI Auto-Pilot${aiStatus.aiReady ? '' : ' (Setup Token)'} - ${safeQuery}`,
+      description: I18n.t('omniAiPilot', lang, {
+        setup: aiStatus.aiReady ? '' : I18n.t('omniSetupHint', lang),
+        query: safeQuery,
+      }),
     },
     {
       content: `!swarm:${analysis.cleanQuery}`,
-      description: `Smart Tab Swarm (${analysis.suggestedSwarmIds.length} tab) - ${safeQuery}`,
+      description: I18n.t('omniSwarm', lang, {
+        count: analysis.suggestedSwarmIds.length,
+        query: safeQuery,
+      }),
     },
   ];
 
@@ -693,7 +706,10 @@ chrome.omnibox.onInputChanged.addListener(async (text, suggest) => {
   for (const eng of extras) {
     suggestions.push({
       content: `@id:${eng.id}:${analysis.cleanQuery}`,
-      description: `Cari di <match>${escapeXml(eng.name)}</match> - ${safeQuery}`,
+      description: I18n.t('omniSearchOn', lang, {
+        engine: `<match>${escapeXml(eng.name)}</match>`,
+        query: safeQuery,
+      }),
     });
   }
 

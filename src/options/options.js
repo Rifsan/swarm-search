@@ -1,6 +1,7 @@
 (function () {
   'use strict';
 
+  const I18n = globalThis.SwarmSearchI18n;
   const Engines = globalThis.SwarmSearchEngines;
   const Intent = globalThis.SwarmSearchIntent;
   const Icons = globalThis.SwarmSearchIcons;
@@ -10,6 +11,10 @@
   let settings = null;
   let toastTimer = null;
 
+  function tr(key, vars) {
+    return I18n.t(key, settings ? settings.language : 'auto', vars);
+  }
+
   function hydrateIcons() {
     document.getElementById('brandLogo').innerHTML = Icons.svg('brand', 18);
     document.querySelectorAll('[data-icon]').forEach((el) => {
@@ -17,6 +22,14 @@
       const size = el.closest('.theme-seg-btn') ? 12 : el.closest('.nav-btn') ? 15 : 14;
       el.innerHTML = Icons.svg(name, size);
     });
+  }
+
+  function populateLanguageSelectors() {
+    const html = I18n.SUPPORTED_LANGUAGES.map(
+      (l) => `<option value="${l.code}">${escapeHtml(l.label)}</option>`
+    ).join('');
+    document.getElementById('sidebarLangSelect').innerHTML = html;
+    document.getElementById('languageSelect').innerHTML = html;
   }
 
   function escapeHtml(str) {
@@ -30,7 +43,7 @@
 
   function showToast(text) {
     const toast = document.getElementById('toast');
-    toast.textContent = text || 'Tersimpan';
+    toast.textContent = text || tr('saved');
     toast.classList.remove('hidden');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toast.classList.add('hidden'), 1800);
@@ -46,9 +59,21 @@
     if (sel) sel.value = pref;
   }
 
+  function applyLanguageUI() {
+    const lang = (settings && settings.language) || 'auto';
+    I18n.applyI18nToDom(document, lang);
+    document.getElementById('sidebarLangSelect').value = lang;
+    document.getElementById('languageSelect').value = lang;
+    document.title = `SwarmSearch - ${tr('settings')}`;
+    document.querySelectorAll('[data-toggle-secret]').forEach((btn) => {
+      const target = document.getElementById(btn.getAttribute('data-toggle-secret'));
+      btn.textContent = target && target.type === 'text' ? tr('hide') : tr('show');
+    });
+  }
+
   async function updateSettings(partial, toastMsg) {
     settings = await Storage.saveSettings(partial);
-    showToast(toastMsg || 'Tersimpan');
+    showToast(toastMsg || tr('saved'));
     renderAll();
   }
 
@@ -85,8 +110,22 @@
   document.querySelectorAll('.theme-seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const next = btn.getAttribute('data-set-theme');
-      updateSettings({ theme: next }, `Tema: ${Icons.themeLabel(next)}`);
+      updateSettings({ theme: next }, tr('toastThemeChanged', { theme: Icons.themeLabel(next) }));
     });
+  });
+
+  // Language selectors (sidebar + display tab)
+  function onLanguageChange(newLang) {
+    updateSettings(
+      { language: newLang },
+      I18n.t('toastLanguageChanged', newLang, { lang: I18n.languageLabel(newLang) })
+    );
+  }
+  document.getElementById('sidebarLangSelect').addEventListener('change', (ev) => {
+    onLanguageChange(ev.target.value);
+  });
+  document.getElementById('languageSelect').addEventListener('change', (ev) => {
+    onLanguageChange(ev.target.value);
   });
 
   if (typeof window.matchMedia === 'function') {
@@ -109,30 +148,30 @@
                 <div class="row-title">
                   <span>${escapeHtml(eng.name)}</span>
                   <span class="tag">@${escapeHtml(eng.bang || eng.id)}</span>
-                  ${eng.builtIn ? '' : '<span class="tag custom">Kustom</span>'}
-                  ${isDefault ? '<span class="tag default">Default</span>' : ''}
+                  ${eng.builtIn ? '' : `<span class="tag custom">${escapeHtml(tr('custom'))}</span>`}
+                  ${isDefault ? `<span class="tag default">${escapeHtml(tr('default'))}</span>` : ''}
                 </div>
                 <div class="row-sub" title="${escapeHtml(eng.searchUrl)}">${escapeHtml(eng.strength || eng.searchUrl)}</div>
               </div>
             </div>
             <div class="row-controls">
-              <label class="mini-toggle" title="Tampilkan di Floating Switcher Bar">
+              <label class="mini-toggle">
                 <input type="checkbox" class="switch-sm" data-act="pin" data-id="${escapeHtml(eng.id)}" ${eng.pinned ? 'checked' : ''} />
-                <span>Pin</span>
+                <span>${escapeHtml(tr('pin'))}</span>
               </label>
-              <label class="mini-toggle" title="Aktifkan engine ini">
+              <label class="mini-toggle">
                 <input type="checkbox" class="switch-sm" data-act="enable" data-id="${escapeHtml(eng.id)}" ${eng.enabled !== false ? 'checked' : ''} />
-                <span>Aktif</span>
+                <span>${escapeHtml(tr('active'))}</span>
               </label>
               ${
                 isDefault
                   ? ''
-                  : `<button class="btn-ghost" data-act="set-default" data-id="${escapeHtml(eng.id)}">Jadikan Default</button>`
+                  : `<button class="btn-ghost" data-act="set-default" data-id="${escapeHtml(eng.id)}">${escapeHtml(tr('setDefault'))}</button>`
               }
               ${
                 eng.builtIn
                   ? ''
-                  : `<button class="btn-ghost-danger" data-act="delete-engine" data-id="${escapeHtml(eng.id)}">Hapus</button>`
+                  : `<button class="btn-ghost-danger" data-act="delete-engine" data-id="${escapeHtml(eng.id)}">${escapeHtml(tr('delete'))}</button>`
               }
             </div>
           </div>
@@ -156,7 +195,7 @@
         const enabledCount = settings.engines.filter((e) => e.enabled !== false).length;
         if (!input.checked && enabledCount <= 1) {
           input.checked = true;
-          showToast('Minimal 1 engine harus aktif');
+          showToast(tr('toastMinEngine'));
           return;
         }
         const next = settings.engines.map((e) =>
@@ -172,7 +211,7 @@
         const nextEngines = settings.engines.map((e) =>
           e.id === id ? { ...e, enabled: true } : e
         );
-        updateSettings({ defaultEngineId: id, engines: nextEngines }, 'Engine default diperbarui');
+        updateSettings({ defaultEngineId: id, engines: nextEngines }, tr('toastDefaultUpdated'));
       });
     });
 
@@ -184,7 +223,7 @@
         if (settings.defaultEngineId === id) {
           partial.defaultEngineId = nextEngines[0] ? nextEngines[0].id : 'google';
         }
-        updateSettings(partial, 'Engine dihapus');
+        updateSettings(partial, tr('toastEngineDeleted'));
       });
     });
   }
@@ -195,13 +234,13 @@
   ceUrl.addEventListener('input', () => {
     const val = ceUrl.value.trim();
     if (!val) {
-      ceUrlStatus.textContent = 'Contoh: https://www.tokopedia.com/search?q=%s';
+      ceUrlStatus.textContent = tr('urlExampleHint');
       ceUrlStatus.className = 'field-hint';
       return;
     }
     const check = Engines.validateCustomEngineUrl(val);
     if (check.valid) {
-      ceUrlStatus.textContent = 'Valid: HTTPS dengan placeholder %s.';
+      ceUrlStatus.textContent = tr('urlValidHint');
       ceUrlStatus.className = 'field-hint ok';
     } else {
       ceUrlStatus.textContent = check.error;
@@ -238,7 +277,7 @@
       color,
       searchUrl,
       safeSearchParam: '',
-      strength: strength || `Custom search engine: ${name}`,
+      strength: strength || `${tr('customEngineSub')}: ${name}`,
       pinned: true,
       enabled: true,
       builtIn: false,
@@ -246,9 +285,9 @@
 
     ev.target.reset();
     document.getElementById('ceColor').value = '#2563eb';
-    ceUrlStatus.textContent = 'Contoh: https://www.tokopedia.com/search?q=%s';
+    ceUrlStatus.textContent = tr('urlExampleHint');
     ceUrlStatus.className = 'field-hint';
-    await updateSettings({ engines: [...settings.engines, newEngine] }, 'Engine kustom ditambahkan');
+    await updateSettings({ engines: [...settings.engines, newEngine] }, tr('toastEngineAdded'));
   });
 
   // --- TAB 2: Auto-Pick & Rules ---
@@ -270,8 +309,8 @@
           <div class="row-item">
             <div class="row-info">
               <div style="min-width:0">
-                <div class="row-title">${escapeHtml(meta.label)}</div>
-                <div class="row-sub">${escapeHtml(meta.reason)}</div>
+                <div class="row-title">${escapeHtml(I18n.intentLabel(meta.id, settings.language))}</div>
+                <div class="row-sub">${escapeHtml(I18n.intentReason(meta.id, settings.language))}</div>
               </div>
             </div>
             <div class="row-controls">
@@ -303,7 +342,7 @@
     const container = document.getElementById('customRulesList');
     const rules = settings.customRules || [];
     if (!rules.length) {
-      container.innerHTML = `<div class="empty-note">Belum ada aturan kata kunci kustom.</div>`;
+      container.innerHTML = `<div class="empty-note">${escapeHtml(tr('noCustomRules'))}</div>`;
       return;
     }
 
@@ -319,11 +358,11 @@
                   <span>${escapeHtml(rule.name)}</span>
                   <span class="tag custom">${escapeHtml(eng ? eng.name : rule.engineId)}</span>
                 </div>
-                <div class="row-sub">Kata kunci: ${escapeHtml(kws)}</div>
+                <div class="row-sub">${escapeHtml(kws)}</div>
               </div>
             </div>
             <div class="row-controls">
-              <button class="btn-ghost-danger" data-del-rule="${escapeHtml(rule.id)}">Hapus</button>
+              <button class="btn-ghost-danger" data-del-rule="${escapeHtml(rule.id)}">${escapeHtml(tr('delete'))}</button>
             </div>
           </div>
         `;
@@ -335,7 +374,7 @@
         const id = btn.getAttribute('data-del-rule');
         updateSettings(
           { customRules: settings.customRules.filter((r) => r.id !== id) },
-          'Aturan dihapus'
+          tr('toastRuleDeleted')
         );
       });
     });
@@ -360,7 +399,7 @@
       enabled: true,
     };
     ev.target.reset();
-    await updateSettings({ customRules: [newRule, ...settings.customRules] }, 'Aturan ditambahkan');
+    await updateSettings({ customRules: [newRule, ...settings.customRules] }, tr('toastRuleAdded'));
   });
 
   // --- TAB 3: AI & API Keys ---
@@ -417,7 +456,7 @@
       if (!target) return;
       const isPwd = target.type === 'password';
       target.type = isPwd ? 'text' : 'password';
-      btn.textContent = isPwd ? 'Tutup' : 'Lihat';
+      btn.textContent = isPwd ? tr('hide') : tr('show');
     });
   });
 
@@ -445,7 +484,7 @@
   });
 
   document.getElementById('saveSearchApiBtn').addEventListener('click', () => {
-    updateSettings({ aiConfig: readAiFormConfig() }, 'Search API disimpan');
+    updateSettings({ aiConfig: readAiFormConfig() }, tr('toastSearchSaved'));
   });
 
   document.getElementById('saveLlmApiBtn').addEventListener('click', () => {
@@ -459,7 +498,7 @@
         return;
       }
     }
-    updateSettings({ aiConfig: draft }, 'AI Brain disimpan');
+    updateSettings({ aiConfig: draft }, tr('toastLlmSaved'));
   });
 
   function sendTestRequest(kind, aiConfig) {
@@ -469,14 +508,14 @@
           resolve({ ok: false, message: chrome.runtime.lastError.message });
           return;
         }
-        resolve(res || { ok: false, message: 'Tidak ada respons.' });
+        resolve(res || { ok: false, message: 'No response.' });
       });
     });
   }
 
   document.getElementById('testSearchApiBtn').addEventListener('click', async () => {
     const statusEl = document.getElementById('searchTestStatus');
-    statusEl.textContent = 'Menguji koneksi Search API...';
+    statusEl.textContent = tr('testing');
     statusEl.className = 'field-hint';
     const res = await sendTestRequest('search', readAiFormConfig());
     statusEl.textContent = res.message;
@@ -485,7 +524,7 @@
 
   document.getElementById('testLlmApiBtn').addEventListener('click', async () => {
     const statusEl = document.getElementById('llmTestStatus');
-    statusEl.textContent = 'Menguji koneksi AI Brain...';
+    statusEl.textContent = tr('testing');
     statusEl.className = 'field-hint';
     const res = await sendTestRequest('llm', readAiFormConfig());
     statusEl.textContent = res.message;
@@ -517,7 +556,7 @@
     presetsList.innerHTML = settings.swarmPresets
       .map((p) => {
         const names = p.dynamic
-          ? 'Dinamis otomatis berdasarkan analisis query'
+          ? tr('dynamicPresetDesc')
           : (p.engineIds || [])
               .map((id) => {
                 const e = Engines.getEngineById(settings.engines, id);
@@ -531,7 +570,7 @@
                 <div class="row-title">
                   <span>${escapeHtml(p.name)}</span>
                   <span class="tag">${escapeHtml(p.color || 'blue')}</span>
-                  ${p.builtIn ? '' : '<span class="tag custom">Kustom</span>'}
+                  ${p.builtIn ? '' : `<span class="tag custom">${escapeHtml(tr('custom'))}</span>`}
                 </div>
                 <div class="row-sub">${escapeHtml(names)}</div>
               </div>
@@ -540,7 +579,7 @@
               ${
                 p.builtIn
                   ? ''
-                  : `<button class="btn-ghost-danger" data-del-preset="${escapeHtml(p.id)}">Hapus</button>`
+                  : `<button class="btn-ghost-danger" data-del-preset="${escapeHtml(p.id)}">${escapeHtml(tr('delete'))}</button>`
               }
             </div>
           </div>
@@ -553,7 +592,7 @@
         const id = btn.getAttribute('data-del-preset');
         updateSettings(
           { swarmPresets: settings.swarmPresets.filter((p) => p.id !== id) },
-          'Preset dihapus'
+          tr('toastPresetDeleted')
         );
       });
     });
@@ -577,14 +616,14 @@
     ).map((i) => i.value);
 
     if (!name || selected.length < 2) {
-      showToast('Pilih minimal 2 engine untuk preset Swarm');
+      showToast(tr('toastPresetMin'));
       return;
     }
 
     const newPreset = {
       id: `preset-${Date.now().toString(36)}`,
       name,
-      description: description || `${selected.length} tab gabungan`,
+      description: description || `${selected.length} tabs`,
       dynamic: false,
       engineIds: selected,
       color,
@@ -593,7 +632,7 @@
     ev.target.reset();
     await updateSettings(
       { swarmPresets: [...settings.swarmPresets, newPreset] },
-      'Preset Swarm disimpan'
+      tr('toastPresetSaved')
     );
   });
 
@@ -608,7 +647,10 @@
   }
 
   document.getElementById('themeSelect').addEventListener('change', (ev) => {
-    updateSettings({ theme: ev.target.value }, `Tema: ${Icons.themeLabel(ev.target.value)}`);
+    updateSettings(
+      { theme: ev.target.value },
+      tr('toastThemeChanged', { theme: Icons.themeLabel(ev.target.value) })
+    );
   });
   document.getElementById('floatingBarSetting').addEventListener('change', (ev) => {
     updateSettings({ showFloatingBar: ev.target.checked });
@@ -624,18 +666,19 @@
   });
 
   document.getElementById('clearHistoryBtn').addEventListener('click', () => {
-    updateSettings({ recentSearches: [] }, 'Riwayat dihapus');
+    updateSettings({ recentSearches: [] }, tr('toastHistoryCleared'));
   });
 
   document.getElementById('resetAllBtn').addEventListener('click', async () => {
-    if (!confirm('Reset semua pengaturan SwarmSearch kembali ke bawaan?')) return;
+    if (!confirm(tr('confirmReset'))) return;
     settings = await Storage.resetSettings();
     renderAll();
-    showToast('Pengaturan direset');
+    showToast(tr('toastResetDone'));
   });
 
   function renderAll() {
     applyThemeUI();
+    applyLanguageUI();
     renderEnginesList();
     renderIntentMap();
     renderCustomRules();
@@ -646,6 +689,7 @@
 
   async function init() {
     hydrateIcons();
+    populateLanguageSelectors();
     settings = await Storage.loadSettings();
     renderAll();
     const initialHash = (location.hash || '').replace(/^#/, '');

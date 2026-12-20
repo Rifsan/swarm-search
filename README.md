@@ -21,14 +21,14 @@ SwarmSearch eliminates tab juggling and retyping — with **zero runtime depende
 
 ## Features
 
-- **Auto-Pick Best Search Engine** — Detects query intent locally (English & Indonesian) and routes to the strongest engine. Supports custom keyword routing rules and per-category overrides.
+- **Auto-Pick Best Search Engine** — Detects query intent locally across **5 languages (English, Indonesian, Simplified Chinese, Japanese, Russian)** and routes to the strongest engine. Supports custom keyword routing rules and per-category overrides.
 - **Instant Floating Search Switcher** — Isolated Shadow DOM dock on search result pages across 14 built-in engines (Google, Scholar, Perplexity, Brave, DuckDuckGo, YouTube, Reddit, GitHub, Stack Overflow, Bing, Wikipedia, Startpage, Ecosia, Yandex) plus your own custom HTTPS engines. Switch engines with one click without retyping (`Ctrl+Click` or middle-click for a new tab).
 - **Tab Swarm & Auto Tab Grouping** — Open 2–4 complementary engines at once inside a single color-coded Tab Group. Includes 6 built-in presets, custom presets, and a one-click **`Simpan Tab`** action to keep the winning tab and close the rest.
 - **BYOK AI Routing & AI Auto-Pilot (Optional)** — Plug in your own API token:
   - **Web Search / Crawler API:** Firecrawl Search & Scrape (optional markdown) or Tavily AI Search.
   - **AI Brain / LLM API:** Google Gemini, OpenAI, OpenRouter, Groq, Perplexity Sonar, or any custom OpenAI-compatible endpoint (including local Ollama).
   - Supports **Smart Brief** (side drawer summary + verified sources), **Full Auto-Pilot**, and **Research Only** modes. Raw tokens stay strictly inside `chrome.storage.local` and are never exposed to visited web pages.
-- **Minimal Modern UI (System / Light / Dark)** — Monochrome inline SVG icons, hairline borders, frosted glass surfaces, and live OS theme sync across Popup, Options, Floating Dock, Command Palette, and AI Drawer.
+- **Minimal Modern UI (System / Light / Dark + 5 Languages)** — Monochrome inline SVG icons, hairline borders, frosted glass surfaces, live OS theme sync, and instant UI switching between **Auto / English / Bahasa Indonesia / 中文 (简体) / 日本語 / Русский** across Popup, Options, Floating Dock, Command Palette, and AI Drawer.
 
 ## Shortcuts
 
@@ -46,7 +46,7 @@ SwarmSearch eliminates tab juggling and retyping — with **zero runtime depende
 ## Install
 
 ### Option A: Download Release (Fastest)
-1. Download `SwarmSearch-v1.2.0.zip` from [GitHub Releases](https://github.com/Rifsan/swarm-search/releases).
+1. Download `SwarmSearch-v1.3.0.zip` from [GitHub Releases](https://github.com/Rifsan/swarm-search/releases).
 2. Extract the zip file.
 3. Open `chrome://extensions` (Chrome) or `edge://extensions` (Edge) and enable **Developer mode**.
 4. Click **Load unpacked** and select the extracted folder containing `manifest.json`.

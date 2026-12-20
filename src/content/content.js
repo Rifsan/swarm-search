@@ -4,11 +4,16 @@
   if (window.__SWARMSEARCH_CONTENT_INITIALIZED__) return;
   window.__SWARMSEARCH_CONTENT_INITIALIZED__ = true;
 
+  const I18n = globalThis.SwarmSearchI18n;
   const Engines = globalThis.SwarmSearchEngines;
   const Intent = globalThis.SwarmSearchIntent;
   const Icons = globalThis.SwarmSearchIcons;
   const Storage = globalThis.SwarmSearchStorage;
-  if (!Engines || !Intent || !Icons || !Storage) return;
+  if (!I18n || !Engines || !Intent || !Icons || !Storage) return;
+
+  function tr(key, vars) {
+    return I18n.t(key, settings ? settings.language : 'auto', vars);
+  }
 
   const HOST_ID = 'swarmsearch-extension-root';
 
@@ -939,9 +944,9 @@
     if (settings.floatingBarCollapsed) {
       barContainer.innerHTML = `
         <div class="ss-bar-wrap ${posClass}">
-          <button class="ss-bar-collapsed" data-action="expand" title="Tampilkan SwarmSearch Switcher">
+          <button class="ss-bar-collapsed" data-action="expand" title="${escapeHtml(tr('showBar'))}">
             ${Icons.svg('search', 13)}
-            <span>Switch</span>
+            <span>${escapeHtml(tr('switchLabel'))}</span>
           </button>
         </div>
       `;
@@ -969,13 +974,13 @@
         if (isReco) cls.push('recommended');
         const label = eng.shortName || eng.name.slice(0, 2);
         const title = isReco
-          ? `Rekomendasi terbaik: ${eng.name} - Klik untuk pindah tanpa ketik ulang`
-          : `Ganti ke ${eng.name} (Ctrl+Klik untuk tab baru)`;
+          ? tr('recoTitleTooltip', { engine: eng.name })
+          : tr('switchTooltip', { engine: eng.name });
         return `
           <button class="${cls.join(' ')}" data-action="switch" data-engine-id="${escapeHtml(eng.id)}" title="${escapeHtml(title)}">
             <span class="ss-dot" style="background:${escapeHtml(eng.color || '#6366f1')}"></span>
             <span>${escapeHtml(label)}</span>
-            ${isReco ? '<span class="ss-reco-tag" title="Direkomendasikan"></span>' : ''}
+            ${isReco ? `<span class="ss-reco-tag" title="${escapeHtml(tr('best'))}"></span>` : ''}
           </button>
         `;
       })
@@ -985,15 +990,15 @@
       openDropdown === 'more' && overflowEngines.length > 0
         ? `
         <div class="ss-popover">
-          <div class="ss-popover-title">Engine Lainnya</div>
+          <div class="ss-popover-title">${escapeHtml(tr('otherEngines'))}</div>
           ${overflowEngines
             .map(
               (eng) => `
             <button class="ss-menu-item" data-action="switch" data-engine-id="${escapeHtml(eng.id)}">
               <span class="ss-dot" style="background:${escapeHtml(eng.color || '#6366f1')}"></span>
               <span>
-                ${escapeHtml(eng.name)}${eng.id === analysis.recommendedEngineId ? ' (Best)' : ''}
-                <span class="ss-menu-item-sub">${escapeHtml(eng.strength || 'Search engine kustom')}</span>
+                ${escapeHtml(eng.name)}${eng.id === analysis.recommendedEngineId ? ` (${escapeHtml(tr('best'))})` : ''}
+                <span class="ss-menu-item-sub">${escapeHtml(eng.strength || tr('customEngineSub'))}</span>
               </span>
             </button>
           `
@@ -1007,7 +1012,7 @@
       openDropdown === 'swarm'
         ? `
         <div class="ss-popover">
-          <div class="ss-popover-title">Tab Swarm Presets</div>
+          <div class="ss-popover-title">${escapeHtml(tr('swarmPresets'))}</div>
           ${settings.swarmPresets
             .map(
               (p) => `
@@ -1026,7 +1031,7 @@
         : '';
 
     const winnerHtml = swarmStatus.inSwarm
-      ? `<button class="ss-winner-btn" data-action="keep-winner" title="Simpan tab ini dan tutup tab Swarm lainnya">${Icons.svg('check', 13)}<span>Simpan Tab</span></button>`
+      ? `<button class="ss-winner-btn" data-action="keep-winner" title="${escapeHtml(tr('swarmActiveSub'))}">${Icons.svg('check', 13)}<span>${escapeHtml(tr('keepTab'))}</span></button>`
       : '';
 
     barContainer.innerHTML = `
@@ -1044,7 +1049,7 @@
             overflowEngines.length > 0
               ? `
             <div class="ss-dropdown-wrap">
-              <button class="ss-icon-btn" data-action="toggle-more" title="Search engine lainnya">${Icons.svg('plus', 14)}</button>
+              <button class="ss-icon-btn" data-action="toggle-more" title="${escapeHtml(tr('otherEngines'))}">${Icons.svg('plus', 14)}</button>
               ${morePopoverHtml}
             </div>
           `
@@ -1053,21 +1058,21 @@
           <div class="ss-divider"></div>
           <div class="ss-dropdown-wrap">
             <div class="ss-swarm-group">
-              <button class="ss-swarm-main" data-action="swarm-smart" title="Buka Smart Tab Swarm (${escapeHtml(analysis.suggestedSwarmIds.length)} tab)">
+              <button class="ss-swarm-main" data-action="swarm-smart" title="${escapeHtml(tr('swarmLabel'))} (${escapeHtml(analysis.suggestedSwarmIds.length)})">
                 ${Icons.svg('layers', 13)}
-                <span>Swarm</span>
+                <span>${escapeHtml(tr('swarmLabel'))}</span>
               </button>
-              <button class="ss-swarm-caret" data-action="toggle-swarm-menu" title="Pilih preset Tab Swarm">${Icons.svg('chevronDown', 12)}</button>
+              <button class="ss-swarm-caret" data-action="toggle-swarm-menu" title="${escapeHtml(tr('swarmPresets'))}">${Icons.svg('chevronDown', 12)}</button>
             </div>
             ${swarmPopoverHtml}
           </div>
-          <button class="ss-ai-btn" data-action="ai-pilot" title="Jalankan AI Auto-Pilot (Alt+Shift+A)">
+          <button class="ss-ai-btn" data-action="ai-pilot" title="${escapeHtml(tr('aiAutoPilot'))} (Alt+Shift+A)">
             ${Icons.svg('cpu', 13)}
-            <span>AI Pilot</span>
+            <span>${escapeHtml(tr('aiPilotLabel'))}</span>
           </button>
           ${winnerHtml}
-          <button class="ss-icon-btn" data-action="open-options" title="Pengaturan SwarmSearch">${Icons.svg('sliders', 13)}</button>
-          <button class="ss-icon-btn" data-action="collapse" title="Sembunyikan bar">${Icons.svg('minus', 13)}</button>
+          <button class="ss-icon-btn" data-action="open-options" title="${escapeHtml(tr('settings'))}">${Icons.svg('sliders', 13)}</button>
+          <button class="ss-icon-btn" data-action="collapse" title="${escapeHtml(tr('collapseBar'))}">${Icons.svg('minus', 13)}</button>
         </div>
       </div>
     `;
@@ -1176,11 +1181,11 @@
     }
     if (primaryBtn) {
       primaryBtn.textContent = analysis.isExplicitSwarm
-        ? 'Buka Swarm'
-        : `Cari di ${analysis.recommendedEngineName}`;
+        ? tr('openSmartSwarm')
+        : tr('searchOnEngine', { engine: analysis.recommendedEngineName });
     }
     if (swarmBtn) {
-      swarmBtn.innerHTML = `${Icons.svg('layers', 13)}<span>Swarm (${analysis.suggestedSwarmIds.length})</span>`;
+      swarmBtn.innerHTML = `${Icons.svg('layers', 13)}<span>${escapeHtml(tr('swarmLabel'))} (${analysis.suggestedSwarmIds.length})</span>`;
     }
 
     const chips = modalContainer.querySelectorAll('.ss-modal-chip[data-engine-id]');
@@ -1210,7 +1215,7 @@
               id="ss-modal-input"
               class="ss-modal-input"
               type="text"
-              placeholder="Ketik pencarian... (coba @gh, @p, !ai, atau !swarm)"
+              placeholder="${escapeHtml(tr('modalPlaceholder'))}"
               value="${escapeHtml(modalQuery)}"
               autocomplete="off"
               spellcheck="false"
@@ -1224,13 +1229,13 @@
                 <div class="ss-modal-reco-sub" id="ss-reco-sub">${escapeHtml(analysis.reason)}</div>
               </div>
               <div class="ss-modal-actions">
-                <button class="ss-btn-primary" id="ss-modal-auto-btn">Cari di ${escapeHtml(analysis.recommendedEngineName)}</button>
-                <button class="ss-btn-ai" id="ss-modal-ai-btn">${Icons.svg('cpu', 13)}<span>AI Pilot</span></button>
-                <button class="ss-btn-secondary" id="ss-modal-swarm-btn">${Icons.svg('layers', 13)}<span>Swarm (${analysis.suggestedSwarmIds.length})</span></button>
+                <button class="ss-btn-primary" id="ss-modal-auto-btn">${escapeHtml(tr('searchOnEngine', { engine: analysis.recommendedEngineName }))}</button>
+                <button class="ss-btn-ai" id="ss-modal-ai-btn">${Icons.svg('cpu', 13)}<span>${escapeHtml(tr('aiPilotLabel'))}</span></button>
+                <button class="ss-btn-secondary" id="ss-modal-swarm-btn">${Icons.svg('layers', 13)}<span>${escapeHtml(tr('swarmLabel'))} (${analysis.suggestedSwarmIds.length})</span></button>
               </div>
             </div>
             <div>
-              <div class="ss-modal-section-label">Search Engine</div>
+              <div class="ss-modal-section-label">${escapeHtml(tr('searchEngineSection'))}</div>
               <div class="ss-chip-grid">
                 ${enabledEngines
                   .map(
@@ -1245,7 +1250,7 @@
               </div>
             </div>
             <div>
-              <div class="ss-modal-section-label">Swarm Presets</div>
+              <div class="ss-modal-section-label">${escapeHtml(tr('swarmPresets'))}</div>
               <div class="ss-chip-grid">
                 ${settings.swarmPresets
                   .map(
@@ -1258,7 +1263,7 @@
             </div>
           </div>
           <div class="ss-modal-footer">
-            <span><kbd>Enter</kbd> Auto-Pick &nbsp;/&nbsp; <kbd>Shift+Enter</kbd> Swarm &nbsp;/&nbsp; <kbd>Ctrl+Enter</kbd> Tab Baru</span>
+            <span>${escapeHtml(tr('modalFooterHint'))}</span>
             <span><kbd>Alt+S</kbd></span>
           </div>
         </div>
@@ -1375,7 +1380,7 @@
     } else {
       drawerState = {
         status: 'result',
-        result: { ok: false, error: 'Tidak dapat terhubung ke service worker ekstensi.' },
+        result: { ok: false, error: tr('drawerNoWorker') },
       };
     }
     renderDrawer();
@@ -1398,14 +1403,14 @@
       drawerContainer.innerHTML = `
         <div class="ss-drawer" role="dialog" aria-label="AI Auto-Pilot">
           <div class="ss-drawer-head">
-            <div class="ss-drawer-title">${Icons.svg('cpu', 14)}<span>AI Auto-Pilot</span></div>
-            <button class="ss-icon-btn" id="ss-drawer-close" aria-label="Tutup">${Icons.svg('x', 14)}</button>
+            <div class="ss-drawer-title">${Icons.svg('cpu', 14)}<span>${escapeHtml(tr('aiAutoPilot'))}</span></div>
+            <button class="ss-icon-btn" id="ss-drawer-close" aria-label="${escapeHtml(tr('close'))}">${Icons.svg('x', 14)}</button>
           </div>
           <div class="ss-drawer-body">
             <div class="ss-loading-row">
               <div class="ss-spinner"></div>
               <div>
-                <strong>Menganalisis dan mencari hasil terbaik...</strong>
+                <strong>${escapeHtml(tr('drawerLoadingTitle'))}</strong>
                 <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">"${escapeHtml(drawerState.query)}"</div>
               </div>
             </div>
@@ -1419,20 +1424,20 @@
     const r = drawerState.result || {};
     if (!r.ok) {
       const setupBtn = r.needsSetup
-        ? `<button class="ss-btn-primary" id="ss-drawer-setup-btn">${Icons.svg('sliders', 13)}<span>Masukkan API Token</span></button>`
+        ? `<button class="ss-btn-primary" id="ss-drawer-setup-btn">${Icons.svg('sliders', 13)}<span>${escapeHtml(tr('aiEnterToken'))}</span></button>`
         : '';
       drawerContainer.innerHTML = `
-        <div class="ss-drawer" role="dialog" aria-label="AI Auto-Pilot">
+        <div class="ss-drawer" role="dialog" aria-label="${escapeHtml(tr('aiAutoPilot'))}">
           <div class="ss-drawer-head">
-            <div class="ss-drawer-title">${Icons.svg('cpu', 14)}<span>AI Auto-Pilot</span></div>
-            <button class="ss-icon-btn" id="ss-drawer-close" aria-label="Tutup">${Icons.svg('x', 14)}</button>
+            <div class="ss-drawer-title">${Icons.svg('cpu', 14)}<span>${escapeHtml(tr('aiAutoPilot'))}</span></div>
+            <button class="ss-icon-btn" id="ss-drawer-close" aria-label="${escapeHtml(tr('close'))}">${Icons.svg('x', 14)}</button>
           </div>
           <div class="ss-drawer-body">
-            <div class="ss-summary-text">${escapeHtml(r.error || 'Terjadi kesalahan saat menjalankan AI Auto-Pilot.')}</div>
+            <div class="ss-summary-text">${escapeHtml(r.error || tr('aiErrorFallback'))}</div>
           </div>
           <div class="ss-drawer-actions">
             ${setupBtn}
-            <button class="ss-btn-secondary" id="ss-drawer-dismiss">Tutup</button>
+            <button class="ss-btn-secondary" id="ss-drawer-dismiss">${escapeHtml(tr('close'))}</button>
           </div>
         </div>
       `;
@@ -1452,7 +1457,7 @@
 
     const refinedHtml =
       r.refinedQuery && r.refinedQuery.toLowerCase() !== String(r.query || '').toLowerCase()
-        ? `<div class="ss-refined-box">Query dioptimalkan: <strong>${escapeHtml(r.refinedQuery)}</strong></div>`
+        ? `<div class="ss-refined-box">${escapeHtml(tr('aiRefinedQuery'))} <strong>${escapeHtml(r.refinedQuery)}</strong></div>`
         : '';
 
     const pointsHtml =
@@ -1464,7 +1469,7 @@
     const sourcesHtml = sources.length
       ? `
         <div>
-          <div class="ss-modal-section-label">Sumber Web (${sources.length})</div>
+          <div class="ss-modal-section-label">${escapeHtml(tr('drawerSources', { count: sources.length }))}</div>
           <div style="display:flex;flex-direction:column;gap:5px;">
             ${sources
               .map(
@@ -1488,7 +1493,7 @@
       Array.isArray(r.followUps) && r.followUps.length
         ? `
         <div>
-          <div class="ss-modal-section-label">Pencarian Lanjutan</div>
+          <div class="ss-modal-section-label">${escapeHtml(tr('drawerFollowUps'))}</div>
           <div class="ss-chip-grid">
             ${r.followUps
               .map(
@@ -1508,8 +1513,8 @@
     drawerContainer.innerHTML = `
       <div class="ss-drawer" role="dialog" aria-label="AI Auto-Pilot Result">
         <div class="ss-drawer-head">
-          <div class="ss-drawer-title">${Icons.svg('cpu', 14)}<span>AI Auto-Pilot</span></div>
-          <button class="ss-icon-btn" id="ss-drawer-close" aria-label="Tutup">${Icons.svg('x', 14)}</button>
+          <div class="ss-drawer-title">${Icons.svg('cpu', 14)}<span>${escapeHtml(tr('aiAutoPilot'))}</span></div>
+          <button class="ss-icon-btn" id="ss-drawer-close" aria-label="${escapeHtml(tr('close'))}">${Icons.svg('x', 14)}</button>
         </div>
         <div class="ss-drawer-body">
           <div class="ss-drawer-pills">${pills.join('')}</div>
@@ -1521,9 +1526,9 @@
           ${followUpsHtml}
         </div>
         <div class="ss-drawer-actions">
-          <button class="ss-btn-primary" id="ss-drawer-open-engine">${Icons.svg('arrowUpRight', 13)}<span>${escapeHtml(r.recommendedEngineName || 'Buka Engine')}</span></button>
-          <button class="ss-btn-secondary" id="ss-drawer-ai-swarm">${Icons.svg('layers', 13)}<span>AI Swarm</span></button>
-          ${sources.length >= 2 ? `<button class="ss-btn-secondary" id="ss-drawer-open-sources">${Icons.svg('folder', 13)}<span>Grup Sumber</span></button>` : ''}
+          <button class="ss-btn-primary" id="ss-drawer-open-engine">${Icons.svg('arrowUpRight', 13)}<span>${escapeHtml(r.recommendedEngineName || tr('settings'))}</span></button>
+          <button class="ss-btn-secondary" id="ss-drawer-ai-swarm">${Icons.svg('layers', 13)}<span>${escapeHtml(tr('drawerAiSwarm'))}</span></button>
+          ${sources.length >= 2 ? `<button class="ss-btn-secondary" id="ss-drawer-open-sources">${Icons.svg('folder', 13)}<span>${escapeHtml(tr('drawerGroupSources'))}</span></button>` : ''}
         </div>
       </div>
     `;

@@ -28,8 +28,9 @@ Ekstensi browser (Chrome / Edge / Brave / Chromium - Manifest V3) dengan antarmu
    - Tombol **Test Koneksi** tersedia untuk memverifikasi token secara langsung.
    - Semua token disimpan lokal di `chrome.storage.local` dan tidak pernah dikirim ke halaman website yang dikunjungi.
 
-5. **Tema System / Light / Dark**
+5. **Tema System / Light / Dark & Multi-Bahasa (5 Bahasa)**
    - Ganti tema langsung dari ikon tema di Popup atau switcher `Auto | Light | Dark` di halaman Pengaturan.
+   - Mendukung penuh antarmuka dan deteksi intent dalam **Auto (Browser), Bahasa Indonesia, English, 中文 (简体), 日本語, dan Русский**.
    - Sinkron otomatis ke Popup, Pengaturan, Floating Switcher Bar, Quick Command Palette (`Alt+S`), dan AI Auto-Pilot Drawer.
 
 6. **Pintasan Cepat**
@@ -42,7 +43,7 @@ Ekstensi browser (Chrome / Edge / Brave / Chromium - Manifest V3) dengan antarmu
 
 ## Cara Memasang (Chrome / Edge / Brave)
 
-1. Unduh `SwarmSearch-v1.2.0.zip` dari [GitHub Releases](https://github.com/Rifsan/swarm-search/releases) lalu ekstrak (atau clone repo lalu jalankan `node scripts/build-dist.js`).
+1. Unduh `SwarmSearch-v1.3.0.zip` dari [GitHub Releases](https://github.com/Rifsan/swarm-search/releases) lalu ekstrak (atau clone repo lalu jalankan `node scripts/build-dist.js`).
 2. Buka `chrome://extensions` atau `edge://extensions`.
 3. Aktifkan **Developer mode**.
 4. Klik **Load unpacked** (atau drag & drop folder hasil ekstrak / `dist\SwarmSearch` ke halaman ekstensi).

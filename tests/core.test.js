@@ -230,3 +230,42 @@ test('icons module renders valid SVGs and storage handles theme + legacy emoji s
   assert.equal(mergedDark.swarmPresets.find((p) => p.id === 'coding').name, 'Dev & Coding');
   assert.equal(mergedDark.swarmPresets.find((p) => p.id === 'custom-1').name, 'Riset Cepat');
 });
+
+test('i18n covers all 5 languages (en, id, zh, ja, ru) with complete keys', () => {
+  const I18n = require('../src/shared/i18n.js');
+  const enKeys = Object.keys(I18n.MESSAGES.en);
+
+  for (const locale of ['id', 'zh', 'ja', 'ru']) {
+    const dict = I18n.MESSAGES[locale];
+    assert.ok(dict, `Missing locale dictionary: ${locale}`);
+    const missing = enKeys.filter((k) => typeof dict[k] !== 'string' || !dict[k].trim());
+    assert.deepEqual(missing, [], `Locale ${locale} missing keys: ${missing.join(', ')}`);
+  }
+
+  assert.equal(I18n.resolveLanguage('zh'), 'zh');
+  assert.equal(I18n.resolveLanguage('ja'), 'ja');
+  assert.equal(I18n.resolveLanguage('ru'), 'ru');
+  assert.equal(I18n.t('swarmActiveTitle', 'zh', { count: 4 }), '群组搜索进行中 (4 个标签页)');
+  assert.equal(Storage.mergeWithDefaults({ language: 'invalid' }).language, 'auto');
+  assert.equal(Storage.mergeWithDefaults({ language: 'ja' }).language, 'ja');
+});
+
+test('analyzeQuery detects Chinese, Japanese, and Russian intents accurately', () => {
+  const zhSettings = Storage.mergeWithDefaults({ language: 'zh' });
+  assert.equal(Intent.analyzeQuery('机器学习 学术 论文 期刊', zhSettings).recommendedEngineId, 'scholar');
+  assert.equal(Intent.analyzeQuery('React 报错 调试 代码', zhSettings).recommendedEngineId, 'stackoverflow');
+  assert.equal(Intent.analyzeQuery('什么是量子计算？', zhSettings).recommendedEngineId, 'perplexity');
+  assert.equal(Intent.analyzeQuery('开源 源码 仓库', zhSettings).recommendedEngineId, 'github');
+
+  const jaSettings = Storage.mergeWithDefaults({ language: 'ja' });
+  assert.equal(Intent.analyzeQuery('機械学習 論文 学術', jaSettings).recommendedEngineId, 'scholar');
+  assert.equal(Intent.analyzeQuery('JavaScript エラー デバッグ', jaSettings).recommendedEngineId, 'stackoverflow');
+  assert.equal(Intent.analyzeQuery('React おすすめ レビュー 比較', jaSettings).recommendedEngineId, 'reddit');
+  assert.equal(Intent.analyzeQuery('量子コンピュータ 動画', jaSettings).recommendedEngineId, 'youtube');
+
+  const ruSettings = Storage.mergeWithDefaults({ language: 'ru' });
+  assert.equal(Intent.analyzeQuery('научная статья исследование диссертация', ruSettings).recommendedEngineId, 'scholar');
+  assert.equal(Intent.analyzeQuery('ошибка python отладка', ruSettings).recommendedEngineId, 'stackoverflow');
+  assert.equal(Intent.analyzeQuery('что такое блокчейн объясни', ruSettings).recommendedEngineId, 'perplexity');
+  assert.equal(Intent.analyzeQuery('приватность анонимно без рекламы', ruSettings).recommendedEngineId, 'brave');
+});

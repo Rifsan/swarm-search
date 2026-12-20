@@ -785,3 +785,15 @@ code {
   color: var(--text-muted);
   padding: 4px 2px;
 }
+
+.sidebar-lang-select {
+  width: 100%;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--subtle);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}

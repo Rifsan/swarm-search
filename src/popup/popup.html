@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -13,21 +13,21 @@
         <div class="logo" id="brandLogo"></div>
         <div>
           <h1>SwarmSearch</h1>
-          <p class="subtitle">Auto-Pick &bull; Switcher &bull; Swarm</p>
+          <p class="subtitle" data-i18n="popupSubtitle">Auto-Pick • Switcher • Swarm</p>
         </div>
       </div>
       <div class="header-actions">
-        <button id="themeToggleBtn" class="icon-btn" title="Tema: System"></button>
-        <button id="aiStatusBtn" class="ai-status-btn" title="Pengaturan AI &amp; API Keys">Setup AI</button>
-        <button id="safeSearchBtn" class="icon-btn" title="SafeSearch Filter"></button>
-        <button id="optionsBtn" class="icon-btn" title="Pengaturan Lengkap"></button>
+        <button id="themeToggleBtn" class="icon-btn" title="Theme: System"></button>
+        <button id="aiStatusBtn" class="ai-status-btn" data-i18n-title="navAi">Setup AI</button>
+        <button id="safeSearchBtn" class="icon-btn" title="SafeSearch"></button>
+        <button id="optionsBtn" class="icon-btn" data-i18n-title="settings"></button>
       </div>
     </header>
 
     <section id="swarmActiveCard" class="swarm-active hidden">
       <div class="swarm-active-text">
-        <strong id="swarmActiveTitle">Sesi Tab Swarm Aktif</strong>
-        <span id="swarmActiveSub">Simpan tab terbaik dan tutup sisanya.</span>
+        <strong id="swarmActiveTitle">Swarm Active</strong>
+        <span data-i18n="swarmActiveSub">Keep the best tab and close the rest.</span>
       </div>
       <div class="swarm-active-actions">
         <button id="keepWinnerBtn" class="btn-winner"></button>
@@ -41,23 +41,24 @@
         id="queryInput"
         class="query-input"
         type="text"
-        placeholder="Cari... (@gh, @p, !ai, !swarm)"
+        data-i18n-placeholder="searchPlaceholder"
+        placeholder="Search... (@gh, @p, !ai, !swarm)"
         autocomplete="off"
         spellcheck="false"
         autofocus
       />
-      <button id="clearQueryBtn" class="clear-btn hidden" title="Bersihkan" aria-label="Bersihkan"></button>
+      <button id="clearQueryBtn" class="clear-btn hidden" data-i18n-title="clear" aria-label="Clear"></button>
     </section>
 
     <section class="reco-card">
       <div class="reco-top">
-        <span id="intentBadge" class="intent-pill">Umum / Web</span>
+        <span id="intentBadge" class="intent-pill">General / Web</span>
         <span id="activeTabTag" class="active-tag hidden"></span>
       </div>
-      <div id="recoReason" class="reco-reason">Pencarian umum - Google memberi cakupan web terlengkap.</div>
+      <div id="recoReason" class="reco-reason"></div>
       <div class="reco-actions">
         <button id="autoPickBtn" class="btn-primary">Auto-Pick: Google</button>
-        <button id="aiPilotBtn" class="btn-ai" title="Jalankan AI Auto-Pilot"></button>
+        <button id="aiPilotBtn" class="btn-ai" data-i18n-title="aiAutoPilot"></button>
         <button id="smartSwarmBtn" class="btn-secondary"></button>
       </div>
     </section>
@@ -66,24 +67,24 @@
 
     <section class="section">
       <div class="section-head">
-        <span>Quick Switch Engine</span>
-        <span class="hint" id="switchModeHint">Tab ini</span>
+        <span data-i18n="quickSwitchEngine">Quick Switch Engine</span>
+        <span class="hint" id="switchModeHint">This tab</span>
       </div>
       <div id="engineGrid" class="engine-grid"></div>
     </section>
 
     <section class="section">
       <div class="section-head">
-        <span>Swarm Presets</span>
-        <span class="hint">Buka grup tab otomatis</span>
+        <span data-i18n="swarmPresets">Swarm Presets</span>
+        <span class="hint" data-i18n="swarmPresetsHint">Auto tab group</span>
       </div>
       <div id="presetList" class="preset-list"></div>
     </section>
 
     <section id="recentSection" class="section hidden">
       <div class="section-head">
-        <span>Riwayat Pencarian</span>
-        <button id="clearRecentBtn" class="link-btn">Hapus</button>
+        <span data-i18n="recentSearches">Recent Searches</span>
+        <button id="clearRecentBtn" class="link-btn" data-i18n="clear">Clear</button>
       </div>
       <div id="recentList" class="recent-list"></div>
     </section>
@@ -91,16 +92,25 @@
     <footer class="footer">
       <label class="toggle-chip">
         <input id="floatingBarToggle" type="checkbox" class="pill-switch" />
-        <span>Floating Bar</span>
+        <span data-i18n="floatingBar">Floating Bar</span>
       </label>
       <label class="toggle-chip">
         <input id="newTabToggle" type="checkbox" class="pill-switch" />
-        <span>Tab Baru</span>
+        <span data-i18n="newTab">New tab</span>
       </label>
-      <button id="openOptionsLink" class="link-btn">Pengaturan</button>
+      <select id="langQuickSelect" class="lang-mini-select" aria-label="Language">
+        <option value="auto">Auto</option>
+        <option value="en">EN</option>
+        <option value="id">ID</option>
+        <option value="zh">中文</option>
+        <option value="ja">日本語</option>
+        <option value="ru">RU</option>
+      </select>
+      <button id="openOptionsLink" class="link-btn" data-i18n="settings">Settings</button>
     </footer>
   </div>
 
+  <script src="../shared/i18n.js"></script>
   <script src="../shared/engines.js"></script>
   <script src="../shared/intent.js"></script>
   <script src="../shared/icons.js"></script>

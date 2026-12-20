@@ -1,6 +1,7 @@
 (function () {
   'use strict';
 
+  const I18n = globalThis.SwarmSearchI18n;
   const Engines = globalThis.SwarmSearchEngines;
   const Intent = globalThis.SwarmSearchIntent;
   const Icons = globalThis.SwarmSearchIcons;
@@ -35,12 +36,18 @@
     clearRecentBtn: document.getElementById('clearRecentBtn'),
     floatingBarToggle: document.getElementById('floatingBarToggle'),
     newTabToggle: document.getElementById('newTabToggle'),
+    langQuickSelect: document.getElementById('langQuickSelect'),
     switchModeHint: document.getElementById('switchModeHint'),
   };
 
   let settings = null;
   let activeTab = null;
   let detectedSearch = null;
+  let lastSwarmCount = 0;
+
+  function tr(key, vars) {
+    return I18n.t(key, settings ? settings.language : 'auto', vars);
+  }
 
   function hydrateStaticIcons() {
     els.brandLogo.innerHTML = Icons.svg('brand', 16);
@@ -48,9 +55,9 @@
     els.clearQueryBtn.innerHTML = Icons.svg('x', 13);
     els.safeSearchBtn.innerHTML = Icons.svg('shield', 14);
     els.optionsBtn.innerHTML = Icons.svg('sliders', 14);
-    els.keepWinnerBtn.innerHTML = `${Icons.svg('check', 13)}<span>Simpan Tab Ini</span>`;
-    els.closeSwarmBtn.innerHTML = `${Icons.svg('x', 13)}<span>Tutup</span>`;
-    els.aiPilotBtn.innerHTML = `${Icons.svg('cpu', 13)}<span>Pilot</span>`;
+    els.keepWinnerBtn.innerHTML = `${Icons.svg('check', 13)}<span>${escapeHtml(tr('keepThisTab'))}</span>`;
+    els.closeSwarmBtn.innerHTML = `${Icons.svg('x', 13)}<span>${escapeHtml(tr('close'))}</span>`;
+    els.aiPilotBtn.innerHTML = `${Icons.svg('cpu', 13)}<span>${escapeHtml(tr('pilotBtn'))}</span>`;
   }
 
   function sendMsg(payload) {
@@ -78,24 +85,32 @@
     return els.queryInput.value.trim();
   }
 
+  function applyLanguageUI() {
+    const lang = (settings && settings.language) || 'auto';
+    I18n.applyI18nToDom(document, lang);
+    els.langQuickSelect.value = lang;
+    hydrateStaticIcons();
+    if (lastSwarmCount > 0) {
+      els.swarmActiveTitle.textContent = tr('swarmActiveTitle', { count: lastSwarmCount });
+    }
+  }
+
   function updateThemeUI() {
     const pref = (settings && settings.theme) || 'system';
     Icons.applyTheme(document.documentElement, pref);
     els.themeToggleBtn.innerHTML = Icons.svg(Icons.themeIconName(pref), 14);
-    els.themeToggleBtn.title = `Tema: ${Icons.themeLabel(pref)} (klik untuk ganti)`;
+    els.themeToggleBtn.title = tr('themeTitle', { theme: Icons.themeLabel(pref) });
   }
 
   function updateAiStatusUI() {
     if (!els.aiStatusBtn || !AI) return;
     const status = AI.sanitizeAiConfigForContent(settings.aiConfig);
     if (status.aiReady) {
-      els.aiStatusBtn.innerHTML = `${Icons.svg('cpu', 12)}<span>AI Aktif</span>`;
+      els.aiStatusBtn.innerHTML = `${Icons.svg('cpu', 12)}<span>${escapeHtml(tr('aiActive'))}</span>`;
       els.aiStatusBtn.classList.add('ready');
-      els.aiStatusBtn.title = `AI aktif (${status.hasLlmKey ? status.llmProvider : ''}${status.hasLlmKey && status.hasSearchKey ? ' + ' : ''}${status.hasSearchKey ? status.searchApiProvider : ''})`;
     } else {
-      els.aiStatusBtn.innerHTML = `${Icons.svg('cpu', 12)}<span>Setup AI</span>`;
+      els.aiStatusBtn.innerHTML = `${Icons.svg('cpu', 12)}<span>${escapeHtml(tr('setupAi'))}</span>`;
       els.aiStatusBtn.classList.remove('ready');
-      els.aiStatusBtn.title = 'Masukkan API Token (Firecrawl / Tavily / Gemini / OpenAI)';
     }
   }
 
@@ -104,7 +119,7 @@
     els.aiResultPanel.innerHTML = `
       <div class="ai-loading">
         <div class="spinner"></div>
-        <span>AI Auto-Pilot menganalisis "${escapeHtml(q)}"...</span>
+        <span>${escapeHtml(tr('aiAnalyzing', { query: q }))}</span>
       </div>
     `;
   }
@@ -118,11 +133,11 @@
     if (!res.ok) {
       els.aiResultPanel.innerHTML = `
         <div class="ai-panel-head">
-          <span class="ai-panel-title">${Icons.svg('cpu', 13)}<span>AI Auto-Pilot</span></span>
-          <button class="link-btn" id="aiCloseBtn">Tutup</button>
+          <span class="ai-panel-title">${Icons.svg('cpu', 13)}<span>${escapeHtml(tr('aiAutoPilot'))}</span></span>
+          <button class="link-btn" id="aiCloseBtn">${escapeHtml(tr('close'))}</button>
         </div>
-        <div class="ai-summary">${escapeHtml(res.error || 'Gagal menjalankan AI Auto-Pilot.')}</div>
-        ${res.needsSetup ? `<button class="btn-primary" id="aiOpenSetupBtn">Masukkan API Token</button>` : ''}
+        <div class="ai-summary">${escapeHtml(res.error || tr('aiErrorFallback'))}</div>
+        ${res.needsSetup ? `<button class="btn-primary" id="aiOpenSetupBtn">${escapeHtml(tr('aiEnterToken'))}</button>` : ''}
       `;
       document.getElementById('aiCloseBtn')?.addEventListener('click', () => els.aiResultPanel.classList.add('hidden'));
       document.getElementById('aiOpenSetupBtn')?.addEventListener('click', () => openOptions('ai'));
@@ -132,13 +147,13 @@
     const sources = Array.isArray(res.sources) ? res.sources.slice(0, 4) : [];
     const refined =
       res.refinedQuery && res.refinedQuery.toLowerCase() !== String(res.query || '').toLowerCase()
-        ? `<div class="ai-refined">Query dioptimalkan: <strong>${escapeHtml(res.refinedQuery)}</strong></div>`
+        ? `<div class="ai-refined">${escapeHtml(tr('aiRefinedQuery'))} <strong>${escapeHtml(res.refinedQuery)}</strong></div>`
         : '';
 
     els.aiResultPanel.innerHTML = `
       <div class="ai-panel-head">
-        <span class="ai-panel-title">${Icons.svg('cpu', 13)}<span>AI Auto-Pilot${res.searchProvider ? ` - ${escapeHtml(res.searchProvider)}` : ''}</span></span>
-        <button class="link-btn" id="aiCloseBtn">Tutup</button>
+        <span class="ai-panel-title">${Icons.svg('cpu', 13)}<span>${escapeHtml(tr('aiAutoPilot'))}${res.searchProvider ? ` - ${escapeHtml(res.searchProvider)}` : ''}</span></span>
+        <button class="link-btn" id="aiCloseBtn">${escapeHtml(tr('close'))}</button>
       </div>
       ${refined}
       <div class="ai-summary">${escapeHtml(res.summary)}</div>
@@ -153,8 +168,8 @@
           : ''
       }
       <div class="ai-panel-actions">
-        <button class="btn-primary" id="aiOpenEngBtn">${Icons.svg('arrowUpRight', 12)}<span>${escapeHtml(res.recommendedEngineName || 'Buka')}</span></button>
-        <button class="btn-secondary" id="aiSwarmBtn">${Icons.svg('layers', 12)}<span>Swarm</span></button>
+        <button class="btn-primary" id="aiOpenEngBtn">${Icons.svg('arrowUpRight', 12)}<span>${escapeHtml(res.recommendedEngineName || tr('settings'))}</span></button>
+        <button class="btn-secondary" id="aiSwarmBtn">${Icons.svg('layers', 12)}<span>${escapeHtml(tr('swarmLabel'))}</span></button>
       </div>
     `;
 
@@ -191,13 +206,13 @@
   function updateSafeSearchUI() {
     const on = Boolean(settings && settings.safeSearch);
     els.safeSearchBtn.classList.toggle('active', on);
-    els.safeSearchBtn.title = on ? 'SafeSearch: Aktif' : 'SafeSearch: Nonaktif';
+    els.safeSearchBtn.title = on ? tr('safeSearchOn') : tr('safeSearchOff');
   }
 
   function updateFooterToggles() {
     els.floatingBarToggle.checked = Boolean(settings.showFloatingBar);
     els.newTabToggle.checked = Boolean(settings.openSwitchInNewTab);
-    els.switchModeHint.textContent = settings.openSwitchInNewTab ? 'Tab baru' : 'Tab ini';
+    els.switchModeHint.textContent = settings.openSwitchInNewTab ? tr('newTab') : tr('thisTab');
   }
 
   function renderEngines(analysis) {
@@ -215,7 +230,7 @@
           <button class="${cls.join(' ')}" data-engine-id="${escapeHtml(eng.id)}" title="${escapeHtml(eng.strength || eng.name)}">
             <span class="dot" style="background:${escapeHtml(eng.color || '#6366f1')}"></span>
             <span class="engine-name">${escapeHtml(eng.name)}</span>
-            ${isReco ? '<span class="reco-dot" title="Direkomendasikan"></span>' : ''}
+            ${isReco ? `<span class="reco-dot" title="${escapeHtml(tr('best'))}"></span>` : ''}
           </button>
         `;
       })
@@ -289,11 +304,9 @@
         const modeLabel =
           item.mode === 'swarm'
             ? 'swarm'
-            : item.mode === 'autopilot'
+            : item.mode === 'autopilot' || item.mode === 'ai-auto'
               ? 'ai'
-              : item.mode === 'ai-auto'
-                ? 'ai'
-                : 'auto';
+              : 'auto';
         return `
           <button class="recent-item" data-query="${escapeHtml(item.query)}">
             <span class="recent-q">${escapeHtml(item.query)}</span>
@@ -320,16 +333,16 @@
     els.intentBadge.innerHTML = `${Icons.svg('compass', 12)}<span>${escapeHtml(analysis.intentLabel)}</span>`;
     els.recoReason.textContent = analysis.reason;
     els.autoPickBtn.textContent = analysis.isExplicitSwarm
-      ? 'Buka Smart Swarm'
-      : `Auto-Pick: ${analysis.recommendedEngineName}`;
+      ? tr('openSmartSwarm')
+      : tr('autoPickBtn', { engine: analysis.recommendedEngineName });
     els.smartSwarmBtn.innerHTML = `${Icons.svg('layers', 12)}<span>${analysis.suggestedSwarmIds.length}</span>`;
 
     renderEngines(analysis);
   }
 
   async function init() {
-    hydrateStaticIcons();
     settings = await Storage.loadSettings();
+    applyLanguageUI();
     updateThemeUI();
 
     const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -339,14 +352,15 @@
       detectedSearch = Engines.extractQueryFromUrl(activeTab.url, settings.engines);
       if (detectedSearch && detectedSearch.query) {
         els.queryInput.value = detectedSearch.query;
-        els.activeTabTag.textContent = `Di: ${detectedSearch.engine.name}`;
+        els.activeTabTag.textContent = detectedSearch.engine.name;
         els.activeTabTag.classList.remove('hidden');
       }
 
       const swarmRes = await sendMsg({ type: 'GET_TAB_SWARM_STATUS', tabId: activeTab.id });
       if (swarmRes && swarmRes.inSwarm) {
+        lastSwarmCount = swarmRes.siblingCount || 0;
         els.swarmActiveCard.classList.remove('hidden');
-        els.swarmActiveTitle.textContent = `Swarm Aktif (${swarmRes.siblingCount} tab)`;
+        els.swarmActiveTitle.textContent = tr('swarmActiveTitle', { count: lastSwarmCount });
       }
     }
 
@@ -365,6 +379,16 @@
     const next = Icons.nextTheme(settings.theme || 'system');
     settings = await Storage.saveSettings({ theme: next });
     updateThemeUI();
+  });
+
+  els.langQuickSelect.addEventListener('change', async () => {
+    settings = await Storage.saveSettings({ language: els.langQuickSelect.value });
+    applyLanguageUI();
+    updateThemeUI();
+    updateAiStatusUI();
+    updateSafeSearchUI();
+    updateFooterToggles();
+    refreshAnalysis();
   });
 
   if (typeof window.matchMedia === 'function') {
