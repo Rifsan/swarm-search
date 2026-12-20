@@ -59,7 +59,7 @@ node --test tests/core.test.js tests/ai.test.js
 
 ## Dukung Pengembangan
 
-SwarmSearch gratis dan open-source. Jika bermanfaat dan Anda ingin mendukung pengembangan lebih lanjut, Anda bisa memberi donasi sukarela melalui [PayPal](https://www.paypal.com/qrcodes/p2pqrc/EDLXZFCC9PFAN).
+SwarmSearch gratis dan open-source. Jika bermanfaat dan Anda ingin mendukung pengembangan lebih lanjut, Anda bisa memberi donasi sukarela melalui [PayPal](https://www.paypal.com/qrcodes/p2pqrc/EDLXZFCC9PFAN) atau [Saweria](https://saweria.co/Rifsanzero).
 
 ## Privasi, Lisensi & Disclaimer
 

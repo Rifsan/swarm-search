@@ -79,7 +79,7 @@ Contributions are very welcome! Check out [CONTRIBUTING.md](CONTRIBUTING.md) and
 
 ## Support
 
-SwarmSearch is free and open-source. If you find it useful and want to support ongoing maintenance, you can leave an optional tip via [PayPal](https://www.paypal.com/qrcodes/p2pqrc/EDLXZFCC9PFAN).
+SwarmSearch is free and open-source. If you find it useful and want to support ongoing maintenance, you can leave an optional tip via [PayPal](https://www.paypal.com/qrcodes/p2pqrc/EDLXZFCC9PFAN) or [Saweria](https://saweria.co/Rifsanzero).
 
 ## Privacy, License & Disclaimer
 

@@ -245,6 +245,8 @@ select {
 
 .sidebar-support {
   padding: 0 4px;
+  font-size: 11px;
+  color: var(--text-muted);
 }
 
 .support-link {

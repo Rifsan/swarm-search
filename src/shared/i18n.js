@@ -39,7 +39,7 @@
       best: 'Best',
       localAndPrivate: 'Local & Private',
       supportDev: 'Support dev',
-      supportDevTitle: 'Optional tip via PayPal (keeps SwarmSearch free & open-source)',
+      supportDevTitle: 'Optional tip via PayPal or Saweria (keeps SwarmSearch free & open-source)',
 
       // Popup
       popupSubtitle: 'Auto-Pick • Switcher • Swarm',
@@ -279,7 +279,7 @@
       best: 'Terbaik',
       localAndPrivate: 'Lokal & Privat',
       supportDev: 'Dukung dev',
-      supportDevTitle: 'Donasi sukarela via PayPal (membantu SwarmSearch tetap gratis & open-source)',
+      supportDevTitle: 'Donasi sukarela via PayPal atau Saweria (membantu SwarmSearch tetap gratis & open-source)',
 
       popupSubtitle: 'Auto-Pick • Switcher • Swarm',
       searchPlaceholder: 'Cari... (@gh, @p, !ai, !swarm)',
@@ -509,7 +509,7 @@
       best: '推荐',
       localAndPrivate: '本地与隐私',
       supportDev: '支持开发者',
-      supportDevTitle: '通过 PayPal 自愿赞助（保持 SwarmSearch 免费开源）',
+      supportDevTitle: '通过 PayPal 或 Saweria 自愿赞助（保持 SwarmSearch 免费开源）',
 
       popupSubtitle: '智能选择 • 快速切换 • 标签群',
       searchPlaceholder: '搜索... (@gh, @p, !ai, !swarm)',
@@ -739,7 +739,7 @@
       best: '最適',
       localAndPrivate: 'ローカル・プライバシー重視',
       supportDev: '開発を支援',
-      supportDevTitle: 'PayPal で任意支援（SwarmSearch の無料・OSS 維持）',
+      supportDevTitle: 'PayPal または Saweria で任意支援（SwarmSearch の無料・OSS 維持）',
 
       popupSubtitle: '自動選択 • 切替 • タブ群',
       searchPlaceholder: '検索... (@gh, @p, !ai, !swarm)',
@@ -969,7 +969,7 @@
       best: 'Лучший',
       localAndPrivate: 'Локально и приватно',
       supportDev: 'Поддержать',
-      supportDevTitle: 'Добровольная поддержка через PayPal (SwarmSearch бесплатен и открыт)',
+      supportDevTitle: 'Добровольная поддержка через PayPal или Saweria (SwarmSearch бесплатен и открыт)',
 
       popupSubtitle: 'Автовыбор • Переключатель • Рой',
       searchPlaceholder: 'Поиск... (@gh, @p, !ai, !swarm)',
