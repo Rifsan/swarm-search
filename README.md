@@ -1,64 +1,84 @@
-# SwarmSearch - Smart Auto-Pick & Search Switcher
+# SwarmSearch
 
-Ekstensi browser (Chrome / Edge / Brave / Chromium - Manifest V3) dengan antarmuka modern minimalis (dukungan **System / Light / Dark Mode** dan ikon SVG monokrom).
+[![CI](https://github.com/Rifsan/swarm-search/actions/workflows/ci.yml/badge.svg)](https://github.com/Rifsan/swarm-search/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Manifest V3](https://img.shields.io/badge/Manifest-V3-18181b.svg)](manifest.json)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-16a34a.svg)](#development)
 
-## Fitur Utama
+**Smart auto-pick search routing, instant one-click search switching without retyping, Tab Swarm grouping, and Bring-Your-Own-Key (BYOK) AI Auto-Pilot** for Chrome, Microsoft Edge, Brave, and Chromium browsers.
 
-1. **Auto-Pick Search Engine Terbaik**
-   - Mendeteksi maksud pencarian (Bahasa Indonesia & Inggris) secara otomatis dan memilih engine yang paling relevan: GitHub, Stack Overflow, Google Scholar, Perplexity AI, YouTube, Reddit, Wikipedia, Brave Search, atau Google.
-   - Mendukung pemetaan ulang kategori intent dan **aturan kata kunci kustom** dengan prioritas tertinggi.
+[Bahasa Indonesia](README.id.md) | [Contributing](CONTRIBUTING.md) | [Privacy Policy](PRIVACY.md) | [Releases](https://github.com/Rifsan/swarm-search/releases)
 
-2. **Floating Switcher Bar (Ganti Search Tanpa Ketik Ulang)**
-   - Muncul otomatis di halaman hasil pencarian 14 engine bawaan dan custom engine Anda.
-   - Klik sekali untuk berpindah search engine dengan query yang sama (`Ctrl+Klik` / klik tengah untuk tab baru).
-   - Dapat diperkecil menjadi tombol ringkas `Switch`, dipindah posisinya, atau dimatikan kapan saja.
+> **Demo & Screenshots:** *Add a 15-second GIF demo or Light/Dark screenshots here to showcase the Floating Switcher Dock, Command Palette (`Alt+S`), Tab Swarm grouping, and AI Auto-Pilot Drawer.*
 
-3. **Auto Tab Swarm & Tab Grouping**
-   - Buka 2-4 search engine terbaik sekaligus dalam satu **Tab Group berwarna** dengan label query otomatis.
-   - 6 preset bawaan (`Auto Smart Swarm`, `All-Round Best`, `Dev & Coding`, `Riset & Jurnal`, `Privacy Clean`, `Review & Video`) plus dukungan preset kustom.
-   - Tombol **`Simpan Tab`** pada bar Swarm untuk menyimpan tab pemenang dan menutup tab lainnya dalam satu klik.
+---
 
-4. **AI-Powered Routing & AI Auto-Pilot (BYO API Token)**
-   - Masukkan API token Anda sendiri di **Pengaturan -> AI & API Keys**:
-     - **Web Search / Crawler API**: Firecrawl Search & Scrape (opsional markdown) atau Tavily.
-     - **AI Brain / LLM API**: Google Gemini, OpenAI, OpenRouter, Groq, Perplexity Sonar, atau Custom OpenAI-Compatible (Ollama lokal / DeepSeek).
-   - Mendukung 3 mode: **Smart Brief** (ringkasan & sumber di drawer), **Full Auto-Pilot**, dan **Research Only**.
-   - Tombol **Test Koneksi** tersedia untuk memverifikasi token secara langsung.
-   - Semua token disimpan lokal di `chrome.storage.local` dan tidak pernah dikirim ke halaman website yang dikunjungi.
+## Why SwarmSearch?
 
-5. **Tema System / Light / Dark**
-   - Ganti tema langsung dari ikon tema di Popup atau switcher `Auto | Light | Dark` di halaman Pengaturan.
-   - Sinkron otomatis ke Popup, Pengaturan, Floating Switcher Bar, Quick Command Palette (`Alt+S`), dan AI Auto-Pilot Drawer.
+Every search engine has a different strength: Google excels at broad web results, GitHub at repositories, Stack Overflow at debugging, Google Scholar at academic papers, Reddit at honest reviews, YouTube at visual walkthroughs, Brave at private independent results, and Perplexity at synthesized answers.
 
-6. **Pintasan Cepat**
-   - `Alt + S`: Quick Search Command Palette (otomatis mengisi teks yang diblok).
-   - `Alt + Shift + S`: Luncurkan Smart Tab Swarm untuk pencarian aktif.
-   - `Alt + Shift + A`: Jalankan AI Auto-Pilot untuk pencarian aktif.
-   - `sw <query>`: Omnibox di address bar.
-   - `@gh / @p / @yt`: Paksa engine tertentu langsung.
-   - `!ai <query>` / `!swarm <query>`: Picu AI Auto-Pilot atau Tab Swarm langsung.
+SwarmSearch eliminates tab juggling and retyping — with **zero runtime dependencies**, **100% local storage**, and a clean **System / Light / Dark** interface.
 
-## Cara Memasang (Chrome / Edge / Brave)
+## Features
 
-1. Buka `chrome://extensions` atau `edge://extensions`.
-2. Aktifkan **Developer mode**.
-3. Klik **Load unpacked** (atau drag & drop folder ke halaman ekstensi).
-4. Pilih folder bundle bersih:
-   ```text
-   C:\Users\acer\.gemini\antigravity\scratch\smart-search-switcher\dist\SwarmSearch
-   ```
-5. Sematkan ikon **SwarmSearch** ke toolbar browser.
+- **Auto-Pick Best Search Engine** — Detects query intent locally (English & Indonesian) and routes to the strongest engine. Supports custom keyword routing rules and per-category overrides.
+- **Instant Floating Search Switcher** — Isolated Shadow DOM dock on search result pages across 14 built-in engines (Google, Scholar, Perplexity, Brave, DuckDuckGo, YouTube, Reddit, GitHub, Stack Overflow, Bing, Wikipedia, Startpage, Ecosia, Yandex) plus your own custom HTTPS engines. Switch engines with one click without retyping (`Ctrl+Click` or middle-click for a new tab).
+- **Tab Swarm & Auto Tab Grouping** — Open 2–4 complementary engines at once inside a single color-coded Tab Group. Includes 6 built-in presets, custom presets, and a one-click **`Simpan Tab`** action to keep the winning tab and close the rest.
+- **BYOK AI Routing & AI Auto-Pilot (Optional)** — Plug in your own API token:
+  - **Web Search / Crawler API:** Firecrawl Search & Scrape (optional markdown) or Tavily AI Search.
+  - **AI Brain / LLM API:** Google Gemini, OpenAI, OpenRouter, Groq, Perplexity Sonar, or any custom OpenAI-compatible endpoint (including local Ollama).
+  - Supports **Smart Brief** (side drawer summary + verified sources), **Full Auto-Pilot**, and **Research Only** modes. Raw tokens stay strictly inside `chrome.storage.local` and are never exposed to visited web pages.
+- **Minimal Modern UI (System / Light / Dark)** — Monochrome inline SVG icons, hairline borders, frosted glass surfaces, and live OS theme sync across Popup, Options, Floating Dock, Command Palette, and AI Drawer.
 
-## Rebuild & Pengujian
+## Shortcuts
 
-```powershell
-node scripts/generate-icons.js
+| Shortcut / Prefix | Action |
+| --- | --- |
+| `Alt + S` | Open Quick Search Command Palette on any web page (auto-fills highlighted text) |
+| `Alt + Shift + S` | Launch Smart Tab Swarm for the active search page |
+| `Alt + Shift + A` | Run AI Auto-Pilot for the active search page |
+| `sw <query>` | Address bar (Omnibox) auto-pick & swarm suggestions |
+| `@gh` / `@p` / `@yt` | Force a specific engine directly (e.g. `@gh react table`) |
+| `!ai <query>` / `!pilot <query>` | Trigger AI Auto-Pilot directly |
+| `!swarm <query>` | Trigger Smart Tab Swarm directly |
+| Right-click text | Search highlighted text via **SwarmSearch** context menu |
+
+## Install
+
+### Option A: Download Release (Fastest)
+1. Download `SwarmSearch-v1.2.0.zip` from [GitHub Releases](https://github.com/Rifsan/swarm-search/releases).
+2. Extract the zip file.
+3. Open `chrome://extensions` (Chrome) or `edge://extensions` (Edge) and enable **Developer mode**.
+4. Click **Load unpacked** and select the extracted folder containing `manifest.json`.
+5. Pin **SwarmSearch** from the toolbar extensions menu.
+
+### Option B: Build From Source
+```bash
+git clone https://github.com/Rifsan/swarm-search.git
+cd swarm-search
 node scripts/build-dist.js
+```
+Then load `dist/SwarmSearch` as an unpacked extension.
+
+## Development
+
+SwarmSearch uses **zero external dependencies** — only Node.js built-ins and standard Manifest V3 browser APIs.
+
+```bash
+# Run automated unit tests (intent, URL parsing, AI mocks, security, no-emoji check)
 node --test tests/core.test.js tests/ai.test.js
+
+# Regenerate procedural PNG icons
+node scripts/generate-icons.js
+
+# Build clean store/unpacked bundle into dist/SwarmSearch
+node scripts/build-dist.js
 ```
 
-## Privasi, Lisensi & Disclaimer
+Contributions are very welcome! Check out [CONTRIBUTING.md](CONTRIBUTING.md) and our [`good first issue`](https://github.com/Rifsan/swarm-search/labels/good%20first%20issue) list.
 
-- **Privacy Policy:** Lihat [PRIVACY.md](PRIVACY.md). Semua pengaturan dan API token disimpan lokal di browser Anda tanpa server pengembang atau pelacakan.
-- **Lisensi:** Dirilis di bawah [MIT License](LICENSE).
-- **Disclaimer:** SwarmSearch adalah proyek open-source independen dan tidak berafiliasi dengan Google, Microsoft/Bing, Brave, DuckDuckGo, Perplexity, GitHub, Stack Overflow, Reddit, YouTube, Wikipedia, Firecrawl, Tavily, OpenAI, maupun penyedia pihak ketiga lainnya.
+## Privacy, License & Disclaimer
+
+- **Privacy Policy:** See [PRIVACY.md](PRIVACY.md). No developer backend, no analytics, no tracking.
+- **License:** [MIT License](LICENSE) — Copyright (c) 2026 Rifsan Zero.
+- **Disclaimer:** SwarmSearch is an independent open-source project and is not affiliated with Google, Microsoft/Bing, Brave, DuckDuckGo, Perplexity, GitHub, Stack Overflow, Reddit, YouTube, Wikipedia, Firecrawl, Tavily, OpenAI, or any third-party provider.
