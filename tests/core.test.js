@@ -277,6 +277,9 @@ test('quick command palette supports keyboard navigation and numbered engine sho
   assert.match(contentScript, /aria-keyshortcuts="Alt\+/);
   assert.match(contentScript, /ev\.key !== 'ArrowDown' && ev\.key !== 'ArrowUp'/);
   assert.match(contentScript, /ev\.altKey && \/\^\[1-9\]\$\//);
-  assert.match(contentScript, /chip\.focus\(\)/);
+  assert.match(contentScript, /engineChips\[nextIndex\]\?\.focus\(\)/);
   assert.match(contentScript, /chip\.click\(\)/);
+  assert.match(contentScript, /const modal = modalContainer\.querySelector\('\.ss-modal'\)/);
+  assert.match(contentScript, /modal\?\.addEventListener\('keydown'/);
+  assert.match(contentScript, /!modalOpen \|\| !engineChips\.length/);
 });
