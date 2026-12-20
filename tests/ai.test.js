@@ -1,0 +1,328 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const AI = require('../src/shared/ai.js');
+const Intent = require('../src/shared/intent.js');
+const Storage = require('../src/shared/storage.js');
+
+function mockJsonResponse(body, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    async json() {
+      return body;
+    },
+  };
+}
+
+test('validateAiEndpoint allows HTTPS and localhost HTTP only', () => {
+  assert.equal(AI.validateAiEndpoint('https://api.openai.com/v1/chat/completions').valid, true);
+  assert.equal(AI.validateAiEndpoint('http://localhost:11434/v1/chat/completions').valid, true);
+  assert.equal(AI.validateAiEndpoint('http://127.0.0.1:8000/v1/chat/completions').valid, true);
+  assert.equal(AI.validateAiEndpoint('http://evil.example.com/v1/chat/completions').valid, false);
+  assert.equal(AI.validateAiEndpoint('javascript:alert(1)').valid, false);
+  assert.equal(AI.validateAiEndpoint('').valid, false);
+});
+
+test('extractJsonObject parses direct, fenced, and prose-wrapped JSON', () => {
+  assert.deepEqual(AI.extractJsonObject('{"ok":true,"n":1}'), { ok: true, n: 1 });
+  assert.deepEqual(
+    AI.extractJsonObject('```json\n{"recommendedEngineId":"github"}\n```'),
+    { recommendedEngineId: 'github' }
+  );
+  assert.deepEqual(
+    AI.extractJsonObject('Berikut hasilnya:\n{"summary":"halo"}\nSemoga membantu.'),
+    { summary: 'halo' }
+  );
+  assert.equal(AI.extractJsonObject('not json at all'), null);
+});
+
+test('sanitizeAiConfigForContent strips raw API keys completely', () => {
+  const safe = AI.sanitizeAiConfigForContent({
+    llmProvider: 'openai',
+    llmApiKey: 'sk-super-secret',
+    searchApiProvider: 'firecrawl',
+    searchApiKey: 'fc-super-secret',
+    autoPilotMode: 'full-autopilot',
+  });
+  assert.equal(safe.hasLlmKey, true);
+  assert.equal(safe.hasSearchKey, true);
+  assert.equal(safe.aiReady, true);
+  assert.equal(safe.autoPilotMode, 'full-autopilot');
+  assert.equal('llmApiKey' in safe, false);
+  assert.equal('searchApiKey' in safe, false);
+});
+
+test('callSearchApi supports Firecrawl v1, Firecrawl v2, and Tavily', async () => {
+  // Firecrawl v1 array
+  const fcV1 = await AI.callSearchApi(
+    { searchApiProvider: 'firecrawl', searchApiKey: 'fc-key', searchResultLimit: 3 },
+    'vite vs webpack',
+    async (url, opts) => {
+      assert.equal(url, 'https://api.firecrawl.dev/v1/search');
+      assert.equal(opts.headers.Authorization, 'Bearer fc-key');
+      return mockJsonResponse({
+        success: true,
+        data: [
+          { title: 'Vite Docs', url: 'https://vite.dev', description: 'Fast build tool' },
+          { title: 'Bad URL', url: 'javascript:alert(1)', description: 'Filtered' },
+        ],
+      });
+    }
+  );
+  assert.equal(fcV1.ok, true);
+  assert.equal(fcV1.provider, 'firecrawl');
+  assert.equal(fcV1.results.length, 1);
+  assert.equal(fcV1.results[0].url, 'https://vite.dev');
+
+  // Firecrawl v2 data.web shape
+  const fcV2 = await AI.callSearchApi(
+    { searchApiProvider: 'firecrawl', searchApiKey: 'fc-key' },
+    'firecrawl',
+    async () =>
+      mockJsonResponse({
+        success: true,
+        data: {
+          web: [{ title: 'Firecrawl', url: 'https://www.firecrawl.dev', description: 'Web API' }],
+        },
+      })
+  );
+  assert.equal(fcV2.ok, true);
+  assert.equal(fcV2.results[0].title, 'Firecrawl');
+
+  // Tavily
+  const tv = await AI.callSearchApi(
+    { searchApiProvider: 'tavily', searchApiKey: 'tvly-key' },
+    'nodejs',
+    async (url) => {
+      assert.equal(url, 'https://api.tavily.com/search');
+      return mockJsonResponse({
+        answer: 'Node.js is a JS runtime.',
+        results: [{ title: 'Node.js', url: 'https://nodejs.org', content: 'Runtime' }],
+      });
+    }
+  );
+  assert.equal(tv.ok, true);
+  assert.equal(tv.provider, 'tavily');
+  assert.equal(tv.answer, 'Node.js is a JS runtime.');
+});
+
+test('callLlm handles Gemini and OpenAI-compatible responses', async () => {
+  const gem = await AI.callLlm(
+    { llmProvider: 'gemini', llmApiKey: 'gem-key', llmModel: 'gemini-2.5-flash' },
+    { userPrompt: 'Hi', jsonMode: true },
+    async (url, opts) => {
+      assert.ok(url.includes('gemini-2.5-flash:generateContent'));
+      assert.equal(opts.headers['x-goog-api-key'], 'gem-key');
+      return mockJsonResponse({
+        candidates: [{ content: { parts: [{ text: '{"ok":true}' }] } }],
+      });
+    }
+  );
+  assert.equal(gem.ok, true);
+  assert.equal(gem.text, '{"ok":true}');
+
+  const oai = await AI.callLlm(
+    { llmProvider: 'openai', llmApiKey: 'sk-key', llmModel: 'gpt-4o-mini' },
+    { userPrompt: 'Hi', jsonMode: true },
+    async (url, opts) => {
+      assert.equal(url, 'https://api.openai.com/v1/chat/completions');
+      assert.equal(opts.headers.Authorization, 'Bearer sk-key');
+      return mockJsonResponse({
+        choices: [{ message: { content: '{"hello":"world"}' } }],
+      });
+    }
+  );
+  assert.equal(oai.ok, true);
+  assert.equal(oai.text, '{"hello":"world"}');
+});
+
+test('aiAnalyzeAndOptimize boosts routing accuracy and falls back safely on error', async () => {
+  const settings = Storage.mergeWithDefaults({
+    aiConfig: { aiRoutingEnabled: true, llmProvider: 'gemini', llmApiKey: 'gem-key' },
+  });
+
+  const optimized = await AI.aiAnalyzeAndOptimize(
+    'cara bikin tabel responsif react yg ringan',
+    settings,
+    async () =>
+      mockJsonResponse({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    intentLabel: 'Library React',
+                    recommendedEngineId: 'github',
+                    refinedQuery: 'react responsive data table lightweight',
+                    reason: 'Mencari library tabel ringan paling efektif lewat GitHub.',
+                    shouldSwarm: true,
+                    swarmPlan: [
+                      { engineId: 'github', query: 'react responsive table lightweight' },
+                      { engineId: 'stackoverflow', query: 'react lightweight responsive table' },
+                    ],
+                    confidence: 0.94,
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      })
+  );
+  assert.equal(optimized.usedAi, true);
+  assert.equal(optimized.recommendedEngineId, 'github');
+  assert.equal(optimized.refinedQuery, 'react responsive data table lightweight');
+  assert.equal(optimized.swarmPlan.length, 2);
+
+  // Network error must fall back cleanly to local intent engine
+  const fallback = await AI.aiAnalyzeAndOptimize(
+    'jurnal penelitian skripsi AI',
+    settings,
+    async () => mockJsonResponse({ error: { message: 'Quota exceeded' } }, 429)
+  );
+  assert.equal(fallback.usedAi, false);
+  assert.equal(fallback.recommendedEngineId, 'scholar');
+  assert.ok(fallback.aiError.includes('Quota exceeded'));
+});
+
+test('runAutoPilot handles Firecrawl+LLM, Firecrawl-only, LLM-only, and no-key setup state', async () => {
+  // 1. No keys -> needsSetup
+  const noKey = await AI.runAutoPilot('test', Storage.mergeWithDefaults(null));
+  assert.equal(noKey.ok, false);
+  assert.equal(noKey.needsSetup, true);
+
+  // 2. Firecrawl + LLM
+  const bothSettings = Storage.mergeWithDefaults({
+    aiConfig: {
+      aiRoutingEnabled: true,
+      llmProvider: 'openai',
+      llmApiKey: 'sk-key',
+      searchApiProvider: 'firecrawl',
+      searchApiKey: 'fc-key',
+    },
+  });
+  let llmCallCount = 0;
+  const bothRes = await AI.runAutoPilot('rust web framework', bothSettings, async (url) => {
+    if (url.includes('firecrawl')) {
+      return mockJsonResponse({
+        success: true,
+        data: [{ title: 'Axum', url: 'https://github.com/tokio-rs/axum', description: 'Fast Rust web framework' }],
+      });
+    }
+    llmCallCount++;
+    if (llmCallCount === 1) {
+      return mockJsonResponse({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                intentLabel: 'Repo Rust',
+                recommendedEngineId: 'github',
+                refinedQuery: 'rust web framework axum actix',
+                reason: 'Cocok dicari di GitHub.',
+                shouldSwarm: false,
+                swarmPlan: [{ engineId: 'github', query: 'rust web framework' }],
+                confidence: 0.9,
+              }),
+            },
+          },
+        ],
+      });
+    }
+    return mockJsonResponse({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              summary: 'Axum adalah framework web Rust populer dari tim Tokio.',
+              keyPoints: ['Berbasis Tokio & Hyper', 'Performa tinggi'],
+              bestUrl: 'https://github.com/tokio-rs/axum',
+              recommendedAction: 'open_best_url',
+              followUps: ['axum vs actix web'],
+            }),
+          },
+        },
+      ],
+    });
+  });
+  assert.equal(bothRes.ok, true);
+  assert.equal(bothRes.usedLlm, true);
+  assert.equal(bothRes.usedSearchApi, true);
+  assert.equal(bothRes.searchProvider, 'firecrawl');
+  assert.equal(bothRes.bestUrl, 'https://github.com/tokio-rs/axum');
+
+  // 3. Firecrawl only (no LLM key)
+  const fcOnlySettings = Storage.mergeWithDefaults({
+    aiConfig: { searchApiProvider: 'firecrawl', searchApiKey: 'fc-key', llmApiKey: '' },
+  });
+  const fcOnly = await AI.runAutoPilot('axum rust', fcOnlySettings, async () =>
+    mockJsonResponse({
+      success: true,
+      data: [{ title: 'Axum Repo', url: 'https://github.com/tokio-rs/axum', description: 'Tokio web framework' }],
+    })
+  );
+  assert.equal(fcOnly.ok, true);
+  assert.equal(fcOnly.usedLlm, false);
+  assert.equal(fcOnly.usedSearchApi, true);
+  assert.equal(fcOnly.bestUrl, 'https://github.com/tokio-rs/axum');
+
+  // 4. LLM only (no Search API key)
+  const llmOnlySettings = Storage.mergeWithDefaults({
+    aiConfig: { llmProvider: 'openai', llmApiKey: 'sk-key', searchApiKey: '' },
+  });
+  const llmOnly = await AI.runAutoPilot('apa itu jwt', llmOnlySettings, async () =>
+    mockJsonResponse({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              summary: 'JWT adalah standar token ringkas untuk autentikasi.',
+              recommendedEngineId: 'perplexity',
+              refinedQuery: 'penjelasan jwt authentication',
+              recommendedAction: 'show_brief',
+            }),
+          },
+        },
+      ],
+    })
+  );
+  assert.equal(llmOnly.ok, true);
+  assert.equal(llmOnly.usedLlm, true);
+  assert.equal(llmOnly.usedSearchApi, false);
+});
+
+test('testProviderConnection reports success and errors accurately', async () => {
+  const okSearch = await AI.testProviderConnection(
+    'search',
+    { searchApiProvider: 'firecrawl', searchApiKey: 'fc-key' },
+    async () =>
+      mockJsonResponse({
+        success: true,
+        data: [{ title: 'Example', url: 'https://example.com', description: 'Example' }],
+      })
+  );
+  assert.equal(okSearch.ok, true);
+
+  const badLlm = await AI.testProviderConnection(
+    'llm',
+    { llmProvider: 'openai', llmApiKey: 'bad' },
+    async () => mockJsonResponse({ error: { message: 'Invalid API key' } }, 401)
+  );
+  assert.equal(badLlm.ok, false);
+  assert.ok(badLlm.message.includes('Invalid API key'));
+});
+
+test('intent recognizes !ai and !pilot explicit triggers', () => {
+  const settings = Storage.mergeWithDefaults(null);
+  const a1 = Intent.analyzeQuery('!ai perbandingan vite vs webpack', settings);
+  assert.equal(a1.isExplicitAutoPilot, true);
+  assert.equal(a1.cleanQuery, 'perbandingan vite vs webpack');
+
+  const a2 = Intent.analyzeQuery('!pilot error cors di express', settings);
+  assert.equal(a2.isExplicitAutoPilot, true);
+  assert.equal(a2.cleanQuery, 'error cors di express');
+});

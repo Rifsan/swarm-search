@@ -1,0 +1,493 @@
+(function (globalScope) {
+  'use strict';
+
+  const enginesMod =
+    globalScope.SwarmSearchEngines ||
+    (typeof require === 'function' ? require('./engines.js') : null);
+
+  const INTENT_META = {
+    coding_repo: {
+      id: 'coding_repo',
+      label: 'Repo & Library',
+      defaultEngineId: 'github',
+      swarmIds: ['github', 'stackoverflow', 'google', 'perplexity'],
+      groupColor: 'cyan',
+      reason: 'Pencarian kode sumber, repository, atau package open-source.',
+    },
+    coding_debug: {
+      id: 'coding_debug',
+      label: 'Coding & Debug',
+      defaultEngineId: 'stackoverflow',
+      swarmIds: ['stackoverflow', 'github', 'perplexity', 'google'],
+      groupColor: 'cyan',
+      reason: 'Terdeteksi pertanyaan pemrograman, error, atau debugging teknis.',
+    },
+    academic: {
+      id: 'academic',
+      label: 'Riset & Jurnal',
+      defaultEngineId: 'scholar',
+      swarmIds: ['scholar', 'perplexity', 'wikipedia', 'google'],
+      groupColor: 'green',
+      reason: 'Topik akademik/ilmiah — paling kuat dicari lewat jurnal & sitasi.',
+    },
+    ai_explain: {
+      id: 'ai_explain',
+      label: 'Tanya & Ringkas AI',
+      defaultEngineId: 'perplexity',
+      swarmIds: ['perplexity', 'google', 'wikipedia'],
+      groupColor: 'purple',
+      reason: 'Pertanyaan kompleks atau penjelasan yang cocok diringkas dengan AI.',
+    },
+    video: {
+      id: 'video',
+      label: 'Video & Audio',
+      defaultEngineId: 'youtube',
+      swarmIds: ['youtube', 'google', 'reddit'],
+      groupColor: 'red',
+      reason: 'Lebih efektif dilihat sebagai video, demo visual, atau audio.',
+    },
+    community_review: {
+      id: 'community_review',
+      label: 'Review & Diskusi',
+      defaultEngineId: 'reddit',
+      swarmIds: ['reddit', 'youtube', 'google', 'perplexity'],
+      groupColor: 'orange',
+      reason: 'Mencari pengalaman nyata, opini jujur, atau perbandingan produk.',
+    },
+    reference: {
+      id: 'reference',
+      label: 'Referensi & Fakta',
+      defaultEngineId: 'wikipedia',
+      swarmIds: ['wikipedia', 'perplexity', 'google'],
+      groupColor: 'grey',
+      reason: 'Fakta cepat, sejarah, biografi, atau definisi ensiklopedia.',
+    },
+    privacy: {
+      id: 'privacy',
+      label: 'Privasi & Netral',
+      defaultEngineId: 'brave',
+      swarmIds: ['brave', 'duckduckgo', 'startpage'],
+      groupColor: 'yellow',
+      reason: 'Diarahkan ke indeks independen yang minim pelacakan.',
+    },
+    general: {
+      id: 'general',
+      label: 'Umum / Web',
+      defaultEngineId: 'google',
+      swarmIds: ['google', 'perplexity', 'brave'],
+      groupColor: 'blue',
+      reason: 'Pencarian umum — Google memberi cakupan web terlengkap.',
+    },
+  };
+
+  const INTENT_SIGNALS = {
+    coding_repo: [
+      { term: 'github', w: 5 },
+      { term: 'repository', w: 4 },
+      { term: 'repo ', w: 4, regex: /\brepo\b/i },
+      { term: 'open source', w: 4 },
+      { term: 'library', w: 3 },
+      { term: 'package', w: 2.5 },
+      { term: 'npm', w: 4, regex: /\bnpm\b/i },
+      { term: 'pip ', w: 4, regex: /\bpip\s+install\b|\bpip\b/i },
+      { term: 'cargo', w: 3.5, regex: /\bcargo\b/i },
+      { term: 'crate', w: 3.5, regex: /\bcrate\b/i },
+      { term: 'plugin', w: 2.5 },
+      { term: 'sdk', w: 3, regex: /\bsdk\b/i },
+      { term: 'boilerplate', w: 4 },
+      { term: 'starter template', w: 3.5 },
+      { term: 'source code', w: 3.5 },
+    ],
+    coding_debug: [
+      { term: 'stackoverflow', w: 6 },
+      { term: 'stack trace', w: 5 },
+      { term: 'traceback', w: 5 },
+      { term: 'typeerror', w: 5 },
+      { term: 'syntaxerror', w: 5 },
+      { term: 'referenceerror', w: 5 },
+      { term: 'nullpointer', w: 5 },
+      { term: 'exception', w: 4 },
+      { term: 'exit code', w: 4 },
+      { term: 'error', w: 3.5, regex: /\berror\b/i },
+      { term: 'bug', w: 2.5, regex: /\bbug\b/i },
+      { term: 'fix', w: 2, regex: /\bfix\b/i },
+      { term: 'solusi error', w: 4.5 },
+      { term: 'regex', w: 4, regex: /\bregex\b/i },
+      { term: 'sql', w: 3, regex: /\bsql\b/i },
+      { term: 'python', w: 2.5, regex: /\bpython\b/i },
+      { term: 'javascript', w: 2.5, regex: /\bjavascript\b|\bjs\b/i },
+      { term: 'typescript', w: 2.5, regex: /\btypescript\b|\bts\b/i },
+      { term: 'react', w: 2.5, regex: /\breact\b/i },
+      { term: 'nextjs', w: 3, regex: /\bnext\.?js\b/i },
+      { term: 'flutter', w: 2.5, regex: /\bflutter\b/i },
+      { term: 'docker', w: 3, regex: /\bdocker\b/i },
+      { term: 'git', w: 2.5, regex: /\bgit\s+(commit|push|pull|rebase|merge|checkout|reset)\b/i },
+      { term: 'css', w: 2.5, regex: /\bcss\b/i },
+      { term: 'html', w: 2.5, regex: /\bhtml\b/i },
+      { term: 'laravel', w: 3, regex: /\blaravel\b/i },
+      { term: 'golang', w: 3, regex: /\bgolang\b/i },
+      { term: 'rust', w: 2.5, regex: /\brust\b/i },
+      { term: 'c++', w: 3 },
+      { term: 'kode', w: 2.5, regex: /\bkode\b/i },
+      { term: 'coding', w: 3.5 },
+      { term: 'koding', w: 3.5 },
+      { term: 'api', w: 2, regex: /\bapi\b/i },
+      { term: 'json', w: 2.5, regex: /\bjson\b/i },
+    ],
+    academic: [
+      { term: 'google scholar', w: 6 },
+      { term: 'scholar', w: 4, regex: /\bscholar\b/i },
+      { term: 'jurnal', w: 5 },
+      { term: 'journal', w: 4.5 },
+      { term: 'skripsi', w: 5 },
+      { term: 'tesis', w: 5, regex: /\btesis\b/i },
+      { term: 'disertasi', w: 5 },
+      { term: 'penelitian', w: 4.5 },
+      { term: 'paper', w: 4, regex: /\bpaper\b/i },
+      { term: 'arxiv', w: 5 },
+      { term: 'ieee', w: 5, regex: /\bieee\b/i },
+      { term: 'pubmed', w: 5 },
+      { term: 'doi', w: 4, regex: /\bdoi\b/i },
+      { term: 'sitasi', w: 4.5 },
+      { term: 'citation', w: 4.5 },
+      { term: 'abstrak', w: 4 },
+      { term: 'literature review', w: 5 },
+      { term: 'et al', w: 4, regex: /\bet al\.?\b/i },
+      { term: 'metodologi', w: 4 },
+      { term: 'pdf penelitian', w: 5 },
+    ],
+    video: [
+      { term: 'youtube', w: 6 },
+      { term: 'yt', w: 4, regex: /\byt\b/i },
+      { term: 'video', w: 4, regex: /\bvideo\b/i },
+      { term: 'trailer', w: 5 },
+      { term: 'gameplay', w: 5 },
+      { term: 'walkthrough', w: 5 },
+      { term: 'vlog', w: 4.5, regex: /\bvlog\b/i },
+      { term: 'podcast', w: 4 },
+      { term: 'lirik', w: 4.5 },
+      { term: 'lagu', w: 4.5 },
+      { term: 'music', w: 3.5, regex: /\bmusic\b/i },
+      { term: 'unboxing', w: 4.5 },
+      { term: 'nonton', w: 4 },
+      { term: 'live stream', w: 4 },
+      { term: 'tutorial video', w: 5.5 },
+      { term: 'mv', w: 3, regex: /\bmv\b/i },
+    ],
+    community_review: [
+      { term: 'reddit', w: 6 },
+      { term: 'review', w: 3.5, regex: /\breview\b/i },
+      { term: 'ulasan', w: 4 },
+      { term: 'worth it', w: 4.5 },
+      { term: 'rekomendasi', w: 4 },
+      { term: 'rekomen', w: 3.5 },
+      { term: 'terbaik', w: 3.2 },
+      { term: 'best', w: 2.8, regex: /\bbest\b/i },
+      { term: 'vs', w: 3.5, regex: /\bvs\.?\b/i },
+      { term: 'versus', w: 3.5 },
+      { term: 'pengalaman', w: 3.5 },
+      { term: 'pendapat', w: 3.5 },
+      { term: 'opinion', w: 3.5 },
+      { term: 'forum', w: 3.5, regex: /\bforum\b/i },
+      { term: 'diskusi', w: 3.5 },
+      { term: 'alternatif', w: 3 },
+      { term: 'alternative', w: 3 },
+      { term: 'tier list', w: 4 },
+      { term: 'dibanding', w: 3 },
+    ],
+    reference: [
+      { term: 'wikipedia', w: 6 },
+      { term: 'wiki', w: 4.5, regex: /\bwiki\b/i },
+      { term: 'biografi', w: 4.5 },
+      { term: 'biography', w: 4.5 },
+      { term: 'sejarah', w: 4.5 },
+      { term: 'history of', w: 4.5 },
+      { term: 'definisi', w: 4 },
+      { term: 'definition', w: 4 },
+      { term: 'ibu kota', w: 4.5 },
+      { term: 'capital of', w: 4.5 },
+      { term: 'populasi', w: 4 },
+      { term: 'siapa itu', w: 4.5 },
+      { term: 'who is', w: 4.5 },
+    ],
+    privacy: [
+      { term: 'privasi', w: 4.5 },
+      { term: 'privacy', w: 4.5 },
+      { term: 'anonim', w: 4.5 },
+      { term: 'anonymous', w: 4.5 },
+      { term: 'tanpa iklan', w: 4.5 },
+      { term: 'no track', w: 4.5 },
+      { term: 'unbiased', w: 4 },
+      { term: 'osint', w: 4.5 },
+      { term: 'tor', w: 3.5, regex: /\btor\b/i },
+      { term: 'vpn', w: 3.5, regex: /\bvpn\b/i },
+    ],
+    ai_explain: [
+      { term: 'apa itu', w: 4 },
+      { term: 'apa perbedaan', w: 4.5 },
+      { term: 'bagaimana cara', w: 3.5 },
+      { term: 'cara kerja', w: 4 },
+      { term: 'jelaskan', w: 4.5 },
+      { term: 'kenapa', w: 3.2 },
+      { term: 'mengapa', w: 3.5 },
+      { term: 'bandingkan', w: 4 },
+      { term: 'ringkasan', w: 4.5 },
+      { term: 'how to', w: 2.8 },
+      { term: 'how does', w: 4 },
+      { term: 'why does', w: 4 },
+      { term: 'what is', w: 4 },
+      { term: 'difference between', w: 4.5 },
+      { term: 'explain', w: 4.5 },
+      { term: 'summarize', w: 4.5 },
+      { term: 'compare', w: 3.5 },
+    ],
+  };
+
+  function getEnabledEngines(settings) {
+    const fallback = enginesMod ? enginesMod.DEFAULT_ENGINES : [];
+    const list = settings && Array.isArray(settings.engines) && settings.engines.length
+      ? settings.engines
+      : fallback;
+    const enabled = list.filter((e) => e && e.enabled !== false);
+    return enabled.length ? enabled : list;
+  }
+
+  function resolveEnabledEngineId(preferredId, settings) {
+    const enabled = getEnabledEngines(settings);
+    const enabledIds = new Set(enabled.map((e) => e.id));
+    if (preferredId && enabledIds.has(preferredId)) return preferredId;
+
+    const defId = settings && settings.defaultEngineId;
+    if (defId && enabledIds.has(defId)) return defId;
+
+    return enabled[0] ? enabled[0].id : 'google';
+  }
+
+  function resolveSwarmIds(candidateIds, primaryId, settings) {
+    const enabled = getEnabledEngines(settings);
+    const enabledIds = new Set(enabled.map((e) => e.id));
+    const result = [];
+    const add = (id) => {
+      if (id && enabledIds.has(id) && !result.includes(id)) {
+        result.push(id);
+      }
+    };
+
+    add(primaryId);
+    if (Array.isArray(candidateIds)) {
+      for (const id of candidateIds) {
+        if (result.length >= 4) break;
+        add(id);
+      }
+    }
+    if (result.length < 2) {
+      for (const e of enabled) {
+        if (result.length >= 3) break;
+        add(e.id);
+      }
+    }
+    return result;
+  }
+
+  function analyzeQuery(rawQuery, settings) {
+    const cfg = settings || {};
+    const allEngines =
+      Array.isArray(cfg.engines) && cfg.engines.length
+        ? cfg.engines
+        : enginesMod
+          ? enginesMod.DEFAULT_ENGINES
+          : [];
+    const enabledEngines = getEnabledEngines(cfg);
+
+    let cleanQuery = typeof rawQuery === 'string' ? rawQuery.trim() : '';
+    let isExplicitSwarm = false;
+    let isExplicitAutoPilot = false;
+    let isExplicitBang = false;
+
+    // 1. Detect !ai / !pilot prefix (explicit AI Auto-Pilot trigger)
+    const aiMatch = cleanQuery.match(/^!(?:ai|pilot)\s+([\s\S]+)$/i);
+    if (aiMatch) {
+      isExplicitAutoPilot = true;
+      cleanQuery = aiMatch[1].trim();
+    }
+
+    // 1b. Detect !swarm / !s prefix
+    const swarmMatch = cleanQuery.match(/^!(?:swarm|s)\s+([\s\S]+)$/i);
+    if (swarmMatch) {
+      isExplicitSwarm = true;
+      cleanQuery = swarmMatch[1].trim();
+    }
+
+    // 2. Detect @bang or @engineId prefix (e.g. "@gh react" or "@perplexity quantum")
+    const bangMatch = cleanQuery.match(/^@([a-z0-9_-]+)\s+([\s\S]+)$/i);
+    if (bangMatch) {
+      const token = bangMatch[1].toLowerCase();
+      const rest = bangMatch[2].trim();
+      const matched = allEngines.find(
+        (e) =>
+          (e.bang && e.bang.toLowerCase() === token) ||
+          (e.id && e.id.toLowerCase() === token)
+      );
+      if (matched) {
+        isExplicitBang = true;
+        const resolvedId = resolveEnabledEngineId(matched.id, cfg);
+        const targetEngine =
+          allEngines.find((e) => e.id === resolvedId) || matched;
+        const swarmIds = resolveSwarmIds(
+          [resolvedId, 'google', 'perplexity', 'brave'],
+          resolvedId,
+          cfg
+        );
+        return {
+          cleanQuery: rest,
+          intentId: 'explicit_bang',
+          intentLabel: `Manual @${matched.bang || matched.id}`,
+          recommendedEngineId: resolvedId,
+          recommendedEngineName: targetEngine.name,
+          suggestedSwarmIds: swarmIds,
+          groupColor: 'blue',
+          reason: `Dipilih langsung melalui pintasan @${matched.bang || matched.id}.`,
+          isExplicitBang,
+          isExplicitSwarm,
+          isExplicitAutoPilot,
+          confidence: 1,
+        };
+      }
+    }
+
+    const lower = cleanQuery.toLowerCase();
+
+    // 3. Check custom keyword routing rules (highest non-bang priority)
+    if (cleanQuery && Array.isArray(cfg.customRules)) {
+      for (const rule of cfg.customRules) {
+        if (!rule || rule.enabled === false) continue;
+        const keywords = Array.isArray(rule.keywords)
+          ? rule.keywords
+          : String(rule.keywords || '')
+              .split(',')
+              .map((k) => k.trim())
+              .filter(Boolean);
+        const hit = keywords.find((kw) => {
+          const k = kw.toLowerCase();
+          return k && lower.includes(k);
+        });
+        if (hit) {
+          const resolvedId = resolveEnabledEngineId(rule.engineId, cfg);
+          const targetEngine = allEngines.find((e) => e.id === resolvedId);
+          const swarmIds = resolveSwarmIds(
+            [resolvedId, 'google', 'perplexity', 'brave'],
+            resolvedId,
+            cfg
+          );
+          return {
+            cleanQuery,
+            intentId: 'custom_rule',
+            intentLabel: rule.name || 'Aturan Kustom',
+            recommendedEngineId: resolvedId,
+            recommendedEngineName: targetEngine ? targetEngine.name : resolvedId,
+            suggestedSwarmIds: swarmIds,
+            groupColor: 'pink',
+            reason: `Cocok dengan aturan kustom "${hit}".`,
+            isExplicitBang,
+            isExplicitSwarm,
+            isExplicitAutoPilot,
+            confidence: 0.98,
+          };
+        }
+      }
+    }
+
+    // 4. Score bilingual intent signals
+    let bestIntentId = 'general';
+    let bestScore = 0;
+
+    if (cleanQuery) {
+      const scores = {};
+      for (const [intentId, signals] of Object.entries(INTENT_SIGNALS)) {
+        let score = 0;
+        for (const sig of signals) {
+          if (sig.regex) {
+            if (sig.regex.test(lower)) score += sig.w;
+          } else if (lower.includes(sig.term)) {
+            score += sig.w;
+          }
+        }
+        scores[intentId] = score;
+      }
+
+      // Code punctuation boost for debugging/coding
+      if (/=>|::|\(\)|\b[a-z]+\.[a-z]+\(/i.test(cleanQuery)) {
+        scores.coding_debug = (scores.coding_debug || 0) + 3.5;
+      }
+
+      // Long natural-language question boost for AI explain
+      const wordCount = cleanQuery.split(/\s+/).filter(Boolean).length;
+      if (cleanQuery.endsWith('?')) {
+        scores.ai_explain = (scores.ai_explain || 0) + 2.5;
+      }
+      if (wordCount >= 7) {
+        scores.ai_explain = (scores.ai_explain || 0) + 2.2;
+      }
+
+      for (const [intentId, score] of Object.entries(scores)) {
+        if (score > bestScore) {
+          bestScore = score;
+          bestIntentId = intentId;
+        }
+      }
+    }
+
+    if (bestScore < 2.2) {
+      bestIntentId = 'general';
+    }
+
+    const meta = INTENT_META[bestIntentId] || INTENT_META.general;
+    const autoPickOn = cfg.autoPickEnabled !== false;
+    const userOverride =
+      cfg.intentEngineMap && cfg.intentEngineMap[bestIntentId];
+
+    const preferredEngineId = autoPickOn
+      ? userOverride || meta.defaultEngineId
+      : cfg.defaultEngineId || 'google';
+
+    const resolvedId = resolveEnabledEngineId(preferredEngineId, cfg);
+    const targetEngine =
+      enabledEngines.find((e) => e.id === resolvedId) ||
+      allEngines.find((e) => e.id === resolvedId);
+
+    const swarmIds = resolveSwarmIds(meta.swarmIds, resolvedId, cfg);
+    const confidence =
+      bestIntentId === 'general' ? 0.5 : Math.min(0.96, 0.55 + bestScore * 0.08);
+
+    const reason = !autoPickOn
+      ? 'Auto-Pick nonaktif — memakai search engine default Anda.'
+      : userOverride
+        ? `Dipetakan khusus oleh Anda untuk kategori ${meta.label}.`
+        : meta.reason;
+
+    return {
+      cleanQuery,
+      intentId: bestIntentId,
+      intentLabel: meta.label,
+      recommendedEngineId: resolvedId,
+      recommendedEngineName: targetEngine ? targetEngine.name : resolvedId,
+      suggestedSwarmIds: swarmIds,
+      groupColor: meta.groupColor,
+      reason,
+      isExplicitBang,
+      isExplicitSwarm,
+      isExplicitAutoPilot,
+      confidence: Number(confidence.toFixed(2)),
+    };
+  }
+
+  const api = {
+    INTENT_META,
+    analyzeQuery,
+  };
+
+  globalScope.SwarmSearchIntent = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : self);

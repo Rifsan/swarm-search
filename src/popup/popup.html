@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SwarmSearch</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="logo" id="brandLogo"></div>
+        <div>
+          <h1>SwarmSearch</h1>
+          <p class="subtitle">Auto-Pick &bull; Switcher &bull; Swarm</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="themeToggleBtn" class="icon-btn" title="Tema: System"></button>
+        <button id="aiStatusBtn" class="ai-status-btn" title="Pengaturan AI &amp; API Keys">Setup AI</button>
+        <button id="safeSearchBtn" class="icon-btn" title="SafeSearch Filter"></button>
+        <button id="optionsBtn" class="icon-btn" title="Pengaturan Lengkap"></button>
+      </div>
+    </header>
+
+    <section id="swarmActiveCard" class="swarm-active hidden">
+      <div class="swarm-active-text">
+        <strong id="swarmActiveTitle">Sesi Tab Swarm Aktif</strong>
+        <span id="swarmActiveSub">Simpan tab terbaik dan tutup sisanya.</span>
+      </div>
+      <div class="swarm-active-actions">
+        <button id="keepWinnerBtn" class="btn-winner"></button>
+        <button id="closeSwarmBtn" class="btn-danger-soft"></button>
+      </div>
+    </section>
+
+    <section class="search-box-wrap">
+      <span id="searchLeadingIcon" class="search-leading-icon"></span>
+      <input
+        id="queryInput"
+        class="query-input"
+        type="text"
+        placeholder="Cari... (@gh, @p, !ai, !swarm)"
+        autocomplete="off"
+        spellcheck="false"
+        autofocus
+      />
+      <button id="clearQueryBtn" class="clear-btn hidden" title="Bersihkan" aria-label="Bersihkan"></button>
+    </section>
+
+    <section class="reco-card">
+      <div class="reco-top">
+        <span id="intentBadge" class="intent-pill">Umum / Web</span>
+        <span id="activeTabTag" class="active-tag hidden"></span>
+      </div>
+      <div id="recoReason" class="reco-reason">Pencarian umum - Google memberi cakupan web terlengkap.</div>
+      <div class="reco-actions">
+        <button id="autoPickBtn" class="btn-primary">Auto-Pick: Google</button>
+        <button id="aiPilotBtn" class="btn-ai" title="Jalankan AI Auto-Pilot"></button>
+        <button id="smartSwarmBtn" class="btn-secondary"></button>
+      </div>
+    </section>
+
+    <section id="aiResultPanel" class="ai-result-panel hidden"></section>
+
+    <section class="section">
+      <div class="section-head">
+        <span>Quick Switch Engine</span>
+        <span class="hint" id="switchModeHint">Tab ini</span>
+      </div>
+      <div id="engineGrid" class="engine-grid"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <span>Swarm Presets</span>
+        <span class="hint">Buka grup tab otomatis</span>
+      </div>
+      <div id="presetList" class="preset-list"></div>
+    </section>
+
+    <section id="recentSection" class="section hidden">
+      <div class="section-head">
+        <span>Riwayat Pencarian</span>
+        <button id="clearRecentBtn" class="link-btn">Hapus</button>
+      </div>
+      <div id="recentList" class="recent-list"></div>
+    </section>
+
+    <footer class="footer">
+      <label class="toggle-chip">
+        <input id="floatingBarToggle" type="checkbox" class="pill-switch" />
+        <span>Floating Bar</span>
+      </label>
+      <label class="toggle-chip">
+        <input id="newTabToggle" type="checkbox" class="pill-switch" />
+        <span>Tab Baru</span>
+      </label>
+      <button id="openOptionsLink" class="link-btn">Pengaturan</button>
+    </footer>
+  </div>
+
+  <script src="../shared/engines.js"></script>
+  <script src="../shared/intent.js"></script>
+  <script src="../shared/icons.js"></script>
+  <script src="../shared/ai.js"></script>
+  <script src="../shared/storage.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

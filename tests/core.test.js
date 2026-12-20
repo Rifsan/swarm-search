@@ -1,0 +1,232 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.join(__dirname, '..');
+const Engines = require('../src/shared/engines.js');
+const Intent = require('../src/shared/intent.js');
+const Storage = require('../src/shared/storage.js');
+
+test('validateCustomEngineUrl validates HTTPS and %s placeholder', () => {
+  assert.equal(Engines.validateCustomEngineUrl('https://www.tokopedia.com/search?q=%s').valid, true);
+  assert.equal(Engines.validateCustomEngineUrl('http://example.com/search?q=%s').valid, false);
+  assert.equal(Engines.validateCustomEngineUrl('javascript:alert(%s)').valid, false);
+  assert.equal(Engines.validateCustomEngineUrl('https://example.com/search').valid, false);
+  assert.equal(Engines.validateCustomEngineUrl('').valid, false);
+});
+
+test('buildSearchUrl encodes query and appends safeSearch parameter', () => {
+  const google = Engines.getEngineById(Engines.DEFAULT_ENGINES, 'google');
+  const url = Engines.buildSearchUrl(google, 'react hooks & state', { safeSearch: false });
+  assert.equal(url, 'https://www.google.com/search?q=react%20hooks%20%26%20state');
+
+  const safeUrl = Engines.buildSearchUrl(google, 'python tutorial', { safeSearch: true });
+  assert.equal(safeUrl, 'https://www.google.com/search?q=python%20tutorial&safe=active');
+
+  const brave = Engines.getEngineById(Engines.DEFAULT_ENGINES, 'brave');
+  assert.equal(
+    Engines.buildSearchUrl(brave, 'berita hari ini', { safeSearch: true }),
+    'https://search.brave.com/search?q=berita%20hari%20ini&safesearch=strict'
+  );
+});
+
+test('extractQueryFromUrl detects all major engines and custom engines accurately', () => {
+  const customEngine = {
+    id: 'custom-tokopedia',
+    name: 'Tokopedia',
+    searchUrl: 'https://www.tokopedia.com/search?q=%s',
+    enabled: true,
+    builtIn: false,
+  };
+  const engines = [...Engines.DEFAULT_ENGINES, customEngine];
+
+  const cases = [
+    ['https://www.google.com/search?q=halo+dunia', 'google', 'halo dunia'],
+    ['https://www.google.co.id/search?q=kopi+susu', 'google', 'kopi susu'],
+    // Critical: Google Scholar must NOT be shadowed by generic google.*
+    ['https://scholar.google.com/scholar?q=machine+learning+skripsi', 'scholar', 'machine learning skripsi'],
+    ['https://www.perplexity.ai/search?q=apa+itu+quantum+computing', 'perplexity', 'apa itu quantum computing'],
+    ['https://search.brave.com/search?q=brave+privacy', 'brave', 'brave privacy'],
+    ['https://duckduckgo.com/?q=zero+tracking&ia=web', 'duckduckgo', 'zero tracking'],
+    ['https://www.youtube.com/results?search_query=tutorial+git', 'youtube', 'tutorial git'],
+    ['https://github.com/search?q=nextjs+starter&type=repositories', 'github', 'nextjs starter'],
+    ['https://stackoverflow.com/search?q=typeerror+undefined', 'stackoverflow', 'typeerror undefined'],
+    ['https://www.reddit.com/search/?q=best+laptop+2026', 'reddit', 'best laptop 2026'],
+    ['https://en.wikipedia.org/w/index.php?search=Majapahit', 'wikipedia', 'Majapahit'],
+    ['https://www.bing.com/search?q=cuaca+jakarta', 'bing', 'cuaca jakarta'],
+    ['https://www.startpage.com/sp/search?query=linux+kernel', 'startpage', 'linux kernel'],
+    ['https://www.tokopedia.com/search?q=mechanical+keyboard', 'custom-tokopedia', 'mechanical keyboard'],
+  ];
+
+  for (const [url, expectedId, expectedQuery] of cases) {
+    const res = Engines.extractQueryFromUrl(url, engines);
+    assert.ok(res, `Expected match for ${url}`);
+    assert.equal(res.engine.id, expectedId, `Wrong engine for ${url}`);
+    assert.equal(res.query, expectedQuery, `Wrong query for ${url}`);
+  }
+
+  // Non-search pages must return null
+  assert.equal(Engines.extractQueryFromUrl('https://www.google.com/', engines), null);
+  assert.equal(Engines.extractQueryFromUrl('https://github.com/openai/openai-node', engines), null);
+  assert.equal(Engines.extractQueryFromUrl('https://www.youtube.com/watch?v=abc123', engines), null);
+  assert.equal(Engines.extractQueryFromUrl('chrome://extensions', engines), null);
+});
+
+test('analyzeQuery handles bilingual intent auto-pick', () => {
+  const settings = Storage.mergeWithDefaults(null);
+
+  assert.equal(Intent.analyzeQuery('github repo boilerplate nextjs', settings).recommendedEngineId, 'github');
+  assert.equal(Intent.analyzeQuery('TypeError cannot read properties of undefined error', settings).recommendedEngineId, 'stackoverflow');
+  assert.equal(Intent.analyzeQuery('jurnal penelitian skripsi AI et al', settings).recommendedEngineId, 'scholar');
+  assert.equal(Intent.analyzeQuery('Jelaskan perbedaan SQL dan NoSQL untuk pemula?', settings).recommendedEngineId, 'perplexity');
+  assert.equal(Intent.analyzeQuery('tutorial video dan lagu santai youtube', settings).recommendedEngineId, 'youtube');
+  assert.equal(Intent.analyzeQuery('rekomendasi laptop terbaik vs macbook review reddit', settings).recommendedEngineId, 'reddit');
+  assert.equal(Intent.analyzeQuery('sejarah dan biografi kerajaan majapahit wikipedia', settings).recommendedEngineId, 'wikipedia');
+  assert.equal(Intent.analyzeQuery('pencarian privasi anonim tanpa iklan', settings).recommendedEngineId, 'brave');
+  assert.equal(Intent.analyzeQuery('cuaca jakarta hari ini', settings).recommendedEngineId, 'google');
+});
+
+test('analyzeQuery supports @bang, !swarm, custom rules, intentEngineMap, and fallback', () => {
+  const customSettings = Storage.mergeWithDefaults({
+    customRules: [
+      { id: 'r1', name: 'Belanja', engineId: 'brave', keywords: ['diskon', 'promo'], enabled: true },
+    ],
+    intentEngineMap: {
+      video: 'google',
+    },
+  });
+
+  // @bang override
+  const bang = Intent.analyzeQuery('@gh react data grid', customSettings);
+  assert.equal(bang.isExplicitBang, true);
+  assert.equal(bang.recommendedEngineId, 'github');
+  assert.equal(bang.cleanQuery, 'react data grid');
+
+  // !swarm trigger
+  const swarm = Intent.analyzeQuery('!swarm typescript error handling', customSettings);
+  assert.equal(swarm.isExplicitSwarm, true);
+  assert.equal(swarm.cleanQuery, 'typescript error handling');
+  assert.ok(swarm.suggestedSwarmIds.length >= 2);
+
+  // Custom rule priority beats general/video
+  const ruleHit = Intent.analyzeQuery('promo diskon video kamera', customSettings);
+  assert.equal(ruleHit.intentId, 'custom_rule');
+  assert.equal(ruleHit.recommendedEngineId, 'brave');
+
+  // intentEngineMap override
+  const mapped = Intent.analyzeQuery('nonton trailer film baru', customSettings);
+  assert.equal(mapped.intentId, 'video');
+  assert.equal(mapped.recommendedEngineId, 'google');
+
+  // Disabled engine safely falls back to defaultEngineId
+  const disabledSettings = Storage.mergeWithDefaults({
+    defaultEngineId: 'duckduckgo',
+    engines: Engines.DEFAULT_ENGINES.map((e) =>
+      e.id === 'github' ? { ...e, enabled: false } : e
+    ),
+  });
+  const fallback = Intent.analyzeQuery('github repository awesome list', disabledSettings);
+  assert.equal(fallback.recommendedEngineId, 'duckduckgo');
+});
+
+test('mergeWithDefaults preserves custom engines and rules while adding built-ins', () => {
+  const merged = Storage.mergeWithDefaults({
+    engines: [
+      {
+        id: 'custom-mdn',
+        name: 'MDN',
+        shortName: 'MDN',
+        bang: 'mdn',
+        color: '#111111',
+        searchUrl: 'https://developer.mozilla.org/en-US/search?q=%s',
+        pinned: true,
+        enabled: true,
+        builtIn: false,
+      },
+    ],
+    customRules: [{ id: 'rule-1', name: 'Docs', engineId: 'custom-mdn', keywords: ['mdn'], enabled: true }],
+    floatingBarPosition: 'invalid-pos',
+  });
+
+  assert.ok(merged.engines.some((e) => e.id === 'custom-mdn'));
+  assert.ok(merged.engines.some((e) => e.id === 'google'));
+  assert.ok(merged.engines.some((e) => e.id === 'scholar'));
+  assert.equal(merged.customRules.length, 1);
+  assert.equal(merged.floatingBarPosition, 'bottom-center');
+});
+
+test('manifest.json references existing files and icons are valid PNGs', () => {
+  const manifestPath = path.join(ROOT, 'manifest.json');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+
+  assert.equal(manifest.manifest_version, 3);
+  assert.ok(fs.existsSync(path.join(ROOT, manifest.background.service_worker)));
+  assert.ok(fs.existsSync(path.join(ROOT, manifest.action.default_popup)));
+  assert.ok(fs.existsSync(path.join(ROOT, manifest.options_ui.page)));
+
+  for (const cs of manifest.content_scripts) {
+    for (const jsFile of cs.js) {
+      assert.ok(fs.existsSync(path.join(ROOT, jsFile)), `Missing content script: ${jsFile}`);
+    }
+  }
+
+  const pngMagic = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  for (const [size, relPath] of Object.entries(manifest.icons)) {
+    const full = path.join(ROOT, relPath);
+    assert.ok(fs.existsSync(full), `Missing icon ${size}: ${relPath}`);
+    const header = fs.readFileSync(full).subarray(0, 8);
+    assert.ok(header.equals(pngMagic), `Invalid PNG signature for ${relPath}`);
+  }
+});
+
+test('zero emojis or pictorial unicode symbols exist inside src/', () => {
+  const emojiRe = /[\u2600-\u27BF]|[\uD83C-\uDBFF][\uDC00-\uDFFF]/u;
+  const exts = new Set(['.js', '.html', '.css']);
+  const hits = [];
+
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (exts.has(path.extname(entry.name))) {
+        const text = fs.readFileSync(full, 'utf8');
+        const lines = text.split(/\r?\n/);
+        lines.forEach((line, idx) => {
+          if (emojiRe.test(line)) {
+            hits.push(`${path.relative(ROOT, full)}:${idx + 1} -> ${line.trim()}`);
+          }
+        });
+      }
+    }
+  }
+
+  walk(path.join(ROOT, 'src'));
+  assert.deepEqual(hits, [], `Found emojis/symbols in src/:\n${hits.join('\n')}`);
+});
+
+test('icons module renders valid SVGs and storage handles theme + legacy emoji stripping', () => {
+  const Icons = require('../src/shared/icons.js');
+  const svgOut = Icons.svg('search', 16);
+  assert.ok(svgOut.startsWith('<svg ') && svgOut.endsWith('</svg>'));
+  assert.equal(Icons.nextTheme('system'), 'light');
+  assert.equal(Icons.nextTheme('light'), 'dark');
+  assert.equal(Icons.nextTheme('dark'), 'system');
+
+  const mergedDefault = Storage.mergeWithDefaults({ theme: 'invalid' });
+  assert.equal(mergedDefault.theme, 'system');
+
+  const mergedDark = Storage.mergeWithDefaults({
+    theme: 'dark',
+    swarmPresets: [
+      { id: 'coding', name: '\u{1F4BB} Dev & Coding', engineIds: ['github', 'stackoverflow'], color: 'cyan', builtIn: true },
+      { id: 'custom-1', name: '\u26A1 Riset Cepat', engineIds: ['google', 'brave'], color: 'blue', builtIn: false },
+    ],
+  });
+  assert.equal(mergedDark.theme, 'dark');
+  assert.equal(mergedDark.swarmPresets.find((p) => p.id === 'coding').name, 'Dev & Coding');
+  assert.equal(mergedDark.swarmPresets.find((p) => p.id === 'custom-1').name, 'Riset Cepat');
+});

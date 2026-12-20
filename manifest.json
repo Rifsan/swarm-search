@@ -1,0 +1,78 @@
+{
+  "manifest_version": 3,
+  "name": "SwarmSearch - Smart Auto-Pick & Switcher",
+  "version": "1.2.0",
+  "description": "Auto-pick search engine terbaik, ganti search tanpa ketik ulang, Tab Swarm otomatis, dan AI Auto-Pilot.",
+  "permissions": [
+    "storage",
+    "tabs",
+    "tabGroups",
+    "contextMenus",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_title": "SwarmSearch",
+    "default_icon": {
+      "16": "assets/icon16.png",
+      "48": "assets/icon48.png",
+      "128": "assets/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "assets/icon16.png",
+    "48": "assets/icon48.png",
+    "128": "assets/icon128.png"
+  },
+  "options_ui": {
+    "page": "src/options/options.html",
+    "open_in_tab": true
+  },
+  "omnibox": {
+    "keyword": "sw"
+  },
+  "commands": {
+    "open-quick-search": {
+      "suggested_key": {
+        "default": "Alt+S"
+      },
+      "description": "Buka Quick Smart Search & Switcher"
+    },
+    "trigger-swarm": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Buka Tab Swarm untuk pencarian saat ini"
+    },
+    "trigger-autopilot": {
+      "suggested_key": {
+        "default": "Alt+Shift+A"
+      },
+      "description": "Jalankan AI Auto-Pilot untuk pencarian saat ini"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "src/shared/engines.js",
+        "src/shared/intent.js",
+        "src/shared/icons.js",
+        "src/shared/storage.js",
+        "src/content/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
