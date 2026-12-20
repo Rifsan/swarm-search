@@ -269,3 +269,113 @@ test('analyzeQuery detects Chinese, Japanese, and Russian intents accurately', (
   assert.equal(Intent.analyzeQuery('что такое блокчейн объясни', ruSettings).recommendedEngineId, 'perplexity');
   assert.equal(Intent.analyzeQuery('приватность анонимно без рекламы', ruSettings).recommendedEngineId, 'brave');
 });
+
+test('analyzeQuery detects Spanish, French, and German intent signals across all categories', () => {
+  const settings = Storage.mergeWithDefaults(null);
+  const cases = [
+  [
+    "repositorio de código abierto",
+    "coding_repo"
+  ],
+  [
+    "dépôt de code source",
+    "coding_repo"
+  ],
+  [
+    "quelloffene softwarebibliothek",
+    "coding_repo"
+  ],
+  [
+    "depurar error de sintaxis",
+    "coding_debug"
+  ],
+  [
+    "déboguer une erreur de syntaxe",
+    "coding_debug"
+  ],
+  [
+    "syntaxfehler debuggen",
+    "coding_debug"
+  ],
+  [
+    "investigación científica y artículo científico",
+    "academic"
+  ],
+  [
+    "recherche scientifique article scientifique",
+    "academic"
+  ],
+  [
+    "wissenschaftliche forschung fachzeitschrift",
+    "academic"
+  ],
+  [
+    "tráiler videoclip canción",
+    "video"
+  ],
+  [
+    "bande-annonce clip vidéo chanson",
+    "video"
+  ],
+  [
+    "filmtrailer musikvideo lied",
+    "video"
+  ],
+  [
+    "reseña opiniones de usuarios comparación de productos",
+    "community_review"
+  ],
+  [
+    "avis des utilisateurs comparatif",
+    "community_review"
+  ],
+  [
+    "kundenbewertungen erfahrungsberichte produktvergleich",
+    "community_review"
+  ],
+  [
+    "biografía definición quién es",
+    "reference"
+  ],
+  [
+    "biographie définition qui est",
+    "reference"
+  ],
+  [
+    "biografie definition wer ist",
+    "reference"
+  ],
+  [
+    "privacidad sin rastreo sin anuncios",
+    "privacy"
+  ],
+  [
+    "vie privée sans suivi sans publicité",
+    "privacy"
+  ],
+  [
+    "datenschutz ohne tracking werbefrei",
+    "privacy"
+  ],
+  [
+    "qué es y cómo funciona la computación cuántica",
+    "ai_explain"
+  ],
+  [
+    "qu’est-ce que la blockchain comment fonctionne",
+    "ai_explain"
+  ],
+  [
+    "was ist maschinelles lernen wie funktioniert es",
+    "ai_explain"
+  ]
+];
+
+  for (const [query, expectedIntent] of cases) {
+    assert.equal(
+      Intent.analyzeQuery(query, settings).intentId,
+      expectedIntent,
+      `Unexpected intent for query: ${query}`
+    );
+  }
+});
