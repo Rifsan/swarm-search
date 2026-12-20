@@ -693,6 +693,11 @@
         border-color: var(--border-strong);
       }
 
+      .ss-modal-chip:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
       .ss-modal-chip.reco {
         border-color: var(--accent-border);
         background: var(--accent-soft);
@@ -1240,7 +1245,7 @@
                 ${enabledEngines
                   .map(
                     (eng) => `
-                  <button class="ss-modal-chip ${eng.id === analysis.recommendedEngineId ? 'reco' : ''}" data-engine-id="${escapeHtml(eng.id)}">
+                  <button class="ss-modal-chip ${eng.id === analysis.recommendedEngineId ? 'reco' : ''}" data-engine-id="${escapeHtml(eng.id)}" aria-keyshortcuts="Alt+${enabledEngines.indexOf(eng) + 1}">
                     <span class="ss-dot" style="background:${escapeHtml(eng.color || '#6366f1')}"></span>
                     ${escapeHtml(eng.name)}
                   </button>
@@ -1276,6 +1281,33 @@
     const autoBtn = modalContainer.querySelector('#ss-modal-auto-btn');
     const aiBtn = modalContainer.querySelector('#ss-modal-ai-btn');
     const swarmBtn = modalContainer.querySelector('#ss-modal-swarm-btn');
+    const engineChips = Array.from(modalContainer.querySelectorAll('.ss-modal-chip[data-engine-id]'));
+
+    // Keep Tab's native focus order, while adding arrow-key navigation between engines.
+    modalContainer.addEventListener('keydown', (ev) => {
+      if (!modalOpen) return;
+
+      if (ev.altKey && /^[1-9]$/.test(ev.key)) {
+        const chip = engineChips[Number(ev.key) - 1];
+        if (chip) {
+          ev.preventDefault();
+          chip.click();
+        }
+        return;
+      }
+
+      if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+      const isInput = ev.target === input;
+      const currentIndex = engineChips.indexOf(ev.target);
+      if (!isInput && currentIndex === -1) return;
+
+      ev.preventDefault();
+      const direction = ev.key === 'ArrowDown' ? 1 : -1;
+      const nextIndex = isInput
+        ? (direction === 1 ? 0 : engineChips.length - 1)
+        : (currentIndex + direction + engineChips.length) % engineChips.length;
+      engineChips[nextIndex]?.focus();
+    });
 
     if (input) {
       input.focus();
