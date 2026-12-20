@@ -109,6 +109,9 @@
       { term: 'репозиторий', w: 4.5 },
       { term: 'библиотека', w: 3.5 },
       { term: 'исходный код', w: 4.5 },
+      { term: 'repositorio', w: 4.5 }, { term: 'código abierto', w: 5 }, { term: 'código fuente', w: 4.5 },
+      { term: 'dépôt', w: 4.5 }, { term: 'code source', w: 4.5 }, { term: 'bibliothèque logicielle', w: 4.5 },
+      { term: 'quellcode', w: 4.5 }, { term: 'quelloffen', w: 5 }, { term: 'softwarebibliothek', w: 4.5 },
     ],
     coding_debug: [
       { term: '报错', w: 4.5 },
@@ -156,6 +159,9 @@
       { term: 'koding', w: 3.5 },
       { term: 'api', w: 2, regex: /\bapi\b/i },
       { term: 'json', w: 2.5, regex: /\bjson\b/i },
+      { term: 'depurar', w: 4.5 }, { term: 'error de sintaxis', w: 5 }, { term: 'fallo de programación', w: 5 },
+      { term: 'déboguer', w: 4.5 }, { term: 'erreur de syntaxe', w: 5 }, { term: 'bogue', w: 4 },
+      { term: 'debuggen', w: 4.5 }, { term: 'syntaxfehler', w: 5 }, { term: 'programmierfehler', w: 5 },
     ],
     academic: [
       { term: 'google scholar', w: 6 },
@@ -189,6 +195,9 @@
       { term: 'исследование', w: 4.5 },
       { term: 'научная', w: 4.5 },
       { term: 'диссертация', w: 5 },
+      { term: 'artículo científico', w: 5 }, { term: 'investigación científica', w: 5 }, { term: 'revista científica', w: 4.5 },
+      { term: 'article scientifique', w: 5 }, { term: 'recherche scientifique', w: 5 }, { term: 'revue scientifique', w: 4.5 },
+      { term: 'wissenschaftliche forschung', w: 5 }, { term: 'wissenschaftlicher artikel', w: 5 }, { term: 'fachzeitschrift', w: 4.5 },
     ],
     video: [
       { term: '视频', w: 4.5 },
@@ -218,6 +227,9 @@
       { term: 'live stream', w: 4 },
       { term: 'tutorial video', w: 5.5 },
       { term: 'mv', w: 3, regex: /\bmv\b/i },
+      { term: 'vídeo', w: 4.5 }, { term: 'tráiler', w: 5 }, { term: 'canción', w: 4.5 }, { term: 'videoclip', w: 4.5 },
+      { term: 'vidéo', w: 4.5 }, { term: 'bande-annonce', w: 5 }, { term: 'chanson', w: 4.5 }, { term: 'clip vidéo', w: 4.5 },
+      { term: 'filmtrailer', w: 5 }, { term: 'musikvideo', w: 5 }, { term: 'lied', w: 4.5 }, { term: 'hörbuch', w: 4.5 },
     ],
     community_review: [
       { term: 'reddit', w: 6 },
@@ -252,6 +264,9 @@
       { term: 'обзор', w: 4 },
       { term: 'лучший', w: 3.5 },
       { term: 'сравнение', w: 4 },
+      { term: 'reseña', w: 4.5 }, { term: 'opiniones de usuarios', w: 5 }, { term: 'comparación de productos', w: 5 },
+      { term: 'avis des utilisateurs', w: 5 }, { term: 'comparatif', w: 4.5 }, { term: 'retour d’expérience', w: 5 },
+      { term: 'kundenbewertungen', w: 5 }, { term: 'erfahrungsberichte', w: 5 }, { term: 'produktvergleich', w: 5 },
     ],
     reference: [
       { term: '百科', w: 5 },
@@ -278,6 +293,9 @@
       { term: 'populasi', w: 4 },
       { term: 'siapa itu', w: 4.5 },
       { term: 'who is', w: 4.5 },
+      { term: 'biografía', w: 4.5 }, { term: 'definición', w: 4 }, { term: 'quién es', w: 4.5 }, { term: 'historia de', w: 4 },
+      { term: 'biographie', w: 4.5 }, { term: 'définition', w: 4 }, { term: 'qui est', w: 4.5 }, { term: 'histoire de', w: 4 },
+      { term: 'biografie', w: 4.5 }, { term: 'definition', w: 4 }, { term: 'wer ist', w: 4.5 }, { term: 'geschichte von', w: 4 },
     ],
     privacy: [
       { term: 'privasi', w: 4.5 },
@@ -298,6 +316,9 @@
       { term: 'приватность', w: 4.5 },
       { term: 'анонимно', w: 4.5 },
       { term: 'без рекламы', w: 4.5 },
+      { term: 'privacidad', w: 4.5 }, { term: 'sin rastreo', w: 5 }, { term: 'sin anuncios', w: 4.5 }, { term: 'navegación anónima', w: 5 },
+      { term: 'vie privée', w: 4.5 }, { term: 'sans suivi', w: 5 }, { term: 'sans publicité', w: 4.5 }, { term: 'navigation anonyme', w: 5 },
+      { term: 'datenschutz', w: 5 }, { term: 'ohne tracking', w: 5 }, { term: 'werbefrei', w: 4.5 }, { term: 'anonymes surfen', w: 5 },
     ],
     ai_explain: [
       { term: '什么是', w: 4.5 },
@@ -332,6 +353,9 @@
       { term: 'explain', w: 4.5 },
       { term: 'summarize', w: 4.5 },
       { term: 'compare', w: 3.5 },
+      { term: 'qué es', w: 4.5 }, { term: 'cómo funciona', w: 4.5 }, { term: 'explica', w: 4 }, { term: 'diferencia entre', w: 4.5 },
+      { term: 'qu’est-ce que', w: 4.5 }, { term: 'comment fonctionne', w: 4.5 }, { term: 'explique', w: 4 }, { term: 'différence entre', w: 4.5 },
+      { term: 'was ist', w: 4.5 }, { term: 'wie funktioniert', w: 4.5 }, { term: 'erkläre', w: 4 }, { term: 'unterschied zwischen', w: 4.5 },
     ],
   };
 
