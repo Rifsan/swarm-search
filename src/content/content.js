@@ -1283,9 +1283,10 @@
     const swarmBtn = modalContainer.querySelector('#ss-modal-swarm-btn');
     const engineChips = Array.from(modalContainer.querySelectorAll('.ss-modal-chip[data-engine-id]'));
 
-    // Keep Tab's native focus order, while adding arrow-key navigation between engines.
-    modalContainer.addEventListener('keydown', (ev) => {
-      if (!modalOpen) return;
+    // Bind keyboard handling to this modal instance so reopened palettes cannot retain stale listeners.
+    const modal = modalContainer.querySelector('.ss-modal');
+    modal?.addEventListener('keydown', (ev) => {
+      if (!modalOpen || !engineChips.length) return;
 
       if (ev.altKey && /^[1-9]$/.test(ev.key)) {
         const chip = engineChips[Number(ev.key) - 1];
