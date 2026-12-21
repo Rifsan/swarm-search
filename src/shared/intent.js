@@ -473,7 +473,11 @@
       }
     }
 
-    const lower = cleanQuery.toLowerCase();
+    // Normalize typographic apostrophes so curly- and straight-keyboard input
+    // produce identical intent matches (for example, qu’est-ce que / qu'est-ce que).
+    const lower = cleanQuery
+      .toLowerCase()
+      .replace(/[\\u2018\\u2019\\u02BC\\uFF07]/g, "'");
 
     // 3. Check custom keyword routing rules (highest non-bang priority)
     if (cleanQuery && Array.isArray(cfg.customRules)) {
