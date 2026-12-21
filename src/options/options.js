@@ -645,7 +645,66 @@
     document.getElementById('openNewTabSetting').checked = Boolean(settings.openSwitchInNewTab);
     document.getElementById('safeSearchSetting').checked = Boolean(settings.safeSearch);
   }
+  function exportSettings() {
+    const backupSettings = JSON.parse(JSON.stringify(settings));
+    if (backupSettings.aiConfig) {
+      delete backupSettings.aiConfig.llmApiKey;
+      delete backupSettings.aiConfig.searchApiKey;
+    }
+    const backupData = {
+      schemaVersion: 1,
+      settings: backupSettings
+    };
+    const blob = new Blob(
+      [JSON.stringify(backupData, null, 2)],
+      { type: 'application/json' }
+    );
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'swarmsearch-settings-backup.json';
+    link.click();
+    URL.revokeObjectURL(url);
+    showToast('Settings exported successfully!');
+  }
+  document.getElementById('exportSettingsBtn').addEventListener('click', exportSettings);
 
+  document.getElementById('importSettingsBtn')
+    .addEventListener('click', () => {
+      document.getElementById('importSettingsFile').click();
+    });
+  document.getElementById('importSettingsFile')
+    .addEventListener('change', async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const backupData = JSON.parse(text);
+        if (
+          backupData.schemaVersion !== 1 ||
+          !backupData.settings ||
+          typeof backupData.settings !== 'object' ||
+          Array.isArray(backupData.settings)
+        ) {
+          throw new Error('Invalid backup file.');
+        }
+        const importedSettings = Storage.mergeWithDefaults(
+          backupData.settings
+        );
+        importedSettings.aiConfig.llmApiKey =
+          settings.aiConfig.llmApiKey || '';
+        importedSettings.aiConfig.searchApiKey =
+          settings.aiConfig.searchApiKey || '';
+        settings = await Storage.saveSettings(importedSettings);
+        renderAll();
+        showToast('Settings imported successfully!');
+      } catch (error) {
+        showToast('Import failed: Invalid backup file.');
+      } finally {
+        event.target.value = '';
+      }
+    });
+    
   document.getElementById('themeSelect').addEventListener('change', (ev) => {
     updateSettings(
       { theme: ev.target.value },
