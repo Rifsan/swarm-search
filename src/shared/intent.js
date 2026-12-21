@@ -473,7 +473,11 @@
       }
     }
 
-    const lower = cleanQuery.toLowerCase();
+    // Normalize typographic apostrophes in both queries and signal terms so
+    // curly- and straight-keyboard input produce identical intent matches.
+    const normalizeApostrophes = (value) =>
+      String(value).replace(/[\\u2018\\u2019\\u02BC\\uFF07]/g, "'");
+    const lower = normalizeApostrophes(cleanQuery).toLowerCase();
 
     // 3. Check custom keyword routing rules (highest non-bang priority)
     if (cleanQuery && Array.isArray(cfg.customRules)) {
@@ -486,7 +490,7 @@
               .map((k) => k.trim())
               .filter(Boolean);
         const hit = keywords.find((kw) => {
-          const k = kw.toLowerCase();
+          const k = normalizeApostrophes(kw).toLowerCase();
           return k && lower.includes(k);
         });
         if (hit) {
@@ -528,7 +532,7 @@
         for (const sig of signals) {
           if (sig.regex) {
             if (sig.regex.test(lower)) score += sig.w;
-          } else if (lower.includes(sig.term)) {
+          } else if (lower.includes(normalizeApostrophes(sig.term).toLowerCase())) {
             score += sig.w;
           }
         }

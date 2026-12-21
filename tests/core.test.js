@@ -379,3 +379,26 @@ test('analyzeQuery detects Spanish, French, and German intent signals across all
     );
   }
 });
+
+test('analyzeQuery treats straight and curly apostrophes equivalently in French signals', () => {
+  const settings = Storage.mergeWithDefaults(null);
+  const pairs = [
+    [
+      "qu’est-ce que la blockchain comment fonctionne",
+      "qu'est-ce que la blockchain comment fonctionne",
+      'ai_explain',
+    ],
+    [
+      "retour d’expérience comparatif",
+      "retour d'expérience comparatif",
+      'community_review',
+    ],
+  ];
+
+  for (const [curly, straight, expectedIntent] of pairs) {
+    const curlyResult = Intent.analyzeQuery(curly, settings);
+    const straightResult = Intent.analyzeQuery(straight, settings);
+    assert.equal(curlyResult.intentId, expectedIntent);
+    assert.equal(straightResult.intentId, expectedIntent);
+  }
+});
