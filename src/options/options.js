@@ -645,7 +645,49 @@
     document.getElementById('openNewTabSetting').checked = Boolean(settings.openSwitchInNewTab);
     document.getElementById('safeSearchSetting').checked = Boolean(settings.safeSearch);
   }
+  async function exportSettings() {
+    const current = await Storage.loadSettings();
+    const backupData = Storage.createSettingsBackup(current);
+    const blob = new Blob(
+      [JSON.stringify(backupData, null, 2)],
+      { type: 'application/json' }
+    );
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'swarmsearch-settings-backup.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(tr('toastSettingsExported'));
+  }
+  document.getElementById('exportSettingsBtn').addEventListener('click', exportSettings);
 
+  document.getElementById('importSettingsBtn')
+    .addEventListener('click', () => {
+      document.getElementById('importSettingsFile').click();
+    });
+  document.getElementById('importSettingsFile')
+    .addEventListener('change', async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const current = await Storage.loadSettings();
+        const result = Storage.parseSettingsBackup(text, current);
+        if (!result.ok) {
+          showToast(tr('toastImportFailed'));
+          return;
+        }
+        settings = await Storage.saveSettings(result.settings);
+        renderAll();
+        showToast(tr('toastSettingsImported'));
+      } catch (_) {
+        showToast(tr('toastImportFailed'));
+      } finally {
+        event.target.value = '';
+      }
+    });
+    
   document.getElementById('themeSelect').addEventListener('change', (ev) => {
     updateSettings(
       { theme: ev.target.value },
