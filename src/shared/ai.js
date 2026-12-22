@@ -78,7 +78,8 @@
     firecrawl: {
       id: 'firecrawl',
       name: 'Firecrawl Search & Scrape',
-      endpoint: 'https://api.firecrawl.dev/v1/search',
+      endpoint: 'https://api.firecrawl.dev/v2/search',
+      fallbackEndpoint: 'https://api.firecrawl.dev/v1/search',
       keyPlaceholder: 'fc-...',
     },
     tavily: {
@@ -128,6 +129,24 @@
       valid: false,
       error: 'Endpoint wajib menggunakan HTTPS (atau HTTP localhost/127.0.0.1 untuk server lokal).',
     };
+  }
+
+  function normalizeChatCompletionsEndpoint(urlStr) {
+    const trimmed = String(urlStr || '').trim();
+    if (!trimmed) return '';
+    let parsed;
+    try {
+      parsed = new URL(trimmed);
+    } catch (_) {
+      return trimmed;
+    }
+    const cleanPath = parsed.pathname.replace(/\/+$/, '');
+    if (!cleanPath || cleanPath === '') {
+      parsed.pathname = '/v1/chat/completions';
+    } else if (cleanPath === '/v1') {
+      parsed.pathname = '/v1/chat/completions';
+    }
+    return parsed.toString();
   }
 
   function isSafeResultUrl(urlStr) {
@@ -300,13 +319,13 @@
         if (!check.valid) {
           return { ok: false, text: '', error: check.error };
         }
-        endpoint = cfg.llmCustomEndpoint.trim();
+        endpoint = normalizeChatCompletionsEndpoint(cfg.llmCustomEndpoint);
       } else if (cfg.llmProvider === '9router' && String(cfg.llmCustomEndpoint || '').trim()) {
         const check = validateAiEndpoint(cfg.llmCustomEndpoint);
         if (!check.valid) {
           return { ok: false, text: '', error: check.error };
         }
-        endpoint = cfg.llmCustomEndpoint.trim();
+        endpoint = normalizeChatCompletionsEndpoint(cfg.llmCustomEndpoint);
       }
 
       const headers = { 'Content-Type': 'application/json' };
@@ -397,7 +416,7 @@
         if (cfg.firecrawlScrapeMarkdown) {
           body.scrapeOptions = { formats: ['markdown'] };
         }
-        const res = await fetchWithTimeout(
+        let res = await fetchWithTimeout(
           provider.endpoint,
           {
             method: 'POST',
@@ -410,6 +429,21 @@
           cfg.timeoutMs,
           fetchImpl
         );
+        if ((res.status === 404 || res.status === 410) && provider.fallbackEndpoint) {
+          res = await fetchWithTimeout(
+            provider.fallbackEndpoint,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${apiKey}`,
+              },
+              body: JSON.stringify(body),
+            },
+            cfg.timeoutMs,
+            fetchImpl
+          );
+        }
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data.success === false) {
           const msg = data.error || data.message || `HTTP ${res.status} dari Firecrawl`;
@@ -1167,6 +1201,7 @@
     SEARCH_API_PROVIDERS,
     DEFAULT_AI_CONFIG,
     validateAiEndpoint,
+    normalizeChatCompletionsEndpoint,
     extractJsonObject,
     sanitizeAiConfigForContent,
     callLlm,

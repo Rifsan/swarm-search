@@ -461,3 +461,11 @@ test('parseSettingsBackup rejects malformed JSON, wrong schemaVersion, array set
     assert.equal(current.theme, 'dark');
   }
 });
+
+test('background message guard allows extension pages (options.html) and blocks content scripts', () => {
+  const bg = fs.readFileSync(path.join(ROOT, 'src/background.js'), 'utf8');
+  assert.match(bg, /const isContentScript = Boolean\(senderTab && !isExtensionPage\);/);
+  assert.match(bg, /case 'TEST_AI_CONNECTION':[\s\S]{0,120}if \(isContentScript\)/);
+  assert.match(bg, /case 'RESET_SETTINGS':[\s\S]{0,120}if \(isContentScript\)/);
+  assert.match(bg, /case 'GET_SETTINGS':[\s\S]{0,200}if \(isContentScript\)/);
+});

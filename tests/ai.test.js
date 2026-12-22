@@ -55,42 +55,49 @@ test('sanitizeAiConfigForContent strips raw API keys completely', () => {
   assert.equal('searchApiKey' in safe, false);
 });
 
-test('callSearchApi supports Firecrawl v1, Firecrawl v2, and Tavily', async () => {
-  // Firecrawl v1 array
-  const fcV1 = await AI.callSearchApi(
+test('callSearchApi supports Firecrawl v2 (with v1 fallback) and Tavily', async () => {
+  // Firecrawl v2 data.web shape (default /v2/search)
+  const fcV2 = await AI.callSearchApi(
     { searchApiProvider: 'firecrawl', searchApiKey: 'fc-key', searchResultLimit: 3 },
-    'vite vs webpack',
+    'firecrawl',
     async (url, opts) => {
-      assert.equal(url, 'https://api.firecrawl.dev/v1/search');
+      assert.equal(url, 'https://api.firecrawl.dev/v2/search');
       assert.equal(opts.headers.Authorization, 'Bearer fc-key');
       return mockJsonResponse({
         success: true,
-        data: [
-          { title: 'Vite Docs', url: 'https://vite.dev', description: 'Fast build tool' },
-          { title: 'Bad URL', url: 'javascript:alert(1)', description: 'Filtered' },
-        ],
+        data: {
+          web: [
+            { title: 'Firecrawl', url: 'https://www.firecrawl.dev', description: 'Web API' },
+            { title: 'Bad URL', url: 'javascript:alert(1)', description: 'Filtered' },
+          ],
+        },
       });
     }
   );
-  assert.equal(fcV1.ok, true);
-  assert.equal(fcV1.provider, 'firecrawl');
-  assert.equal(fcV1.results.length, 1);
-  assert.equal(fcV1.results[0].url, 'https://vite.dev');
-
-  // Firecrawl v2 data.web shape
-  const fcV2 = await AI.callSearchApi(
-    { searchApiProvider: 'firecrawl', searchApiKey: 'fc-key' },
-    'firecrawl',
-    async () =>
-      mockJsonResponse({
-        success: true,
-        data: {
-          web: [{ title: 'Firecrawl', url: 'https://www.firecrawl.dev', description: 'Web API' }],
-        },
-      })
-  );
   assert.equal(fcV2.ok, true);
+  assert.equal(fcV2.provider, 'firecrawl');
+  assert.equal(fcV2.results.length, 1);
   assert.equal(fcV2.results[0].title, 'Firecrawl');
+
+  // Firecrawl fallback to /v1/search when /v2/search returns 404
+  const seenUrls = [];
+  const fcFallback = await AI.callSearchApi(
+    { searchApiProvider: 'firecrawl', searchApiKey: 'fc-key', searchResultLimit: 3 },
+    'vite vs webpack',
+    async (url) => {
+      seenUrls.push(url);
+      if (url.endsWith('/v2/search')) {
+        return mockJsonResponse({ error: 'Not found' }, 404);
+      }
+      return mockJsonResponse({
+        success: true,
+        data: [{ title: 'Vite Docs', url: 'https://vite.dev', description: 'Fast build tool' }],
+      });
+    }
+  );
+  assert.equal(fcFallback.ok, true);
+  assert.deepEqual(seenUrls, ['https://api.firecrawl.dev/v2/search', 'https://api.firecrawl.dev/v1/search']);
+  assert.equal(fcFallback.results[0].url, 'https://vite.dev');
 
   // Tavily
   const tv = await AI.callSearchApi(
@@ -435,4 +442,35 @@ test('Storage.parseSettingsBackup accepts llmProvider 9router', () => {
   assert.equal(parsed.ok, true);
   assert.equal(parsed.settings.aiConfig.llmProvider, '9router');
   assert.equal(parsed.settings.aiConfig.smartAssistEnabled, true);
+});
+
+test('normalizeChatCompletionsEndpoint appends /v1/chat/completions for bare 9Router base URLs', async () => {
+  assert.equal(
+    AI.normalizeChatCompletionsEndpoint('http://localhost:20128'),
+    'http://localhost:20128/v1/chat/completions'
+  );
+  assert.equal(
+    AI.normalizeChatCompletionsEndpoint('http://localhost:20128/'),
+    'http://localhost:20128/v1/chat/completions'
+  );
+  assert.equal(
+    AI.normalizeChatCompletionsEndpoint('http://localhost:20128/v1'),
+    'http://localhost:20128/v1/chat/completions'
+  );
+  assert.equal(
+    AI.normalizeChatCompletionsEndpoint('http://localhost:20128/custom/path'),
+    'http://localhost:20128/custom/path'
+  );
+
+  let postedUrl = '';
+  const res = await AI.callLlm(
+    { llmProvider: '9router', llmCustomEndpoint: 'http://localhost:20128', llmModel: 'auto' },
+    { userPrompt: 'OK' },
+    async (url) => {
+      postedUrl = url;
+      return mockJsonResponse({ choices: [{ message: { content: 'OK' } }] });
+    }
+  );
+  assert.equal(res.ok, true);
+  assert.equal(postedUrl, 'http://localhost:20128/v1/chat/completions');
 });

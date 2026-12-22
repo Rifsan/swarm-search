@@ -802,12 +802,17 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     try {
       const msg = message || {};
       const senderTab = sender && sender.tab ? sender.tab : null;
+      const extOriginPrefix = chrome.runtime.getURL('');
+      const isExtensionPage =
+        Boolean(sender && sender.id === chrome.runtime.id) &&
+        (!sender.url || sender.url.startsWith(extOriginPrefix));
+      const isContentScript = Boolean(senderTab && !isExtensionPage);
 
       switch (msg.type) {
         case 'GET_SETTINGS': {
           const settings = await Storage.loadSettings();
           // Security: NEVER expose raw API tokens to content scripts!
-          if (senderTab) {
+          if (isContentScript) {
             sendResponse({
               ok: true,
               settings: {
@@ -823,20 +828,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         case 'SAVE_SETTINGS': {
           const partial = msg.partial || {};
           // Prevent content scripts from overwriting API keys directly
-          if (senderTab && partial.aiConfig) {
+          if (isContentScript && partial.aiConfig) {
             delete partial.aiConfig;
           }
           const settings = await Storage.saveSettings(partial);
           sendResponse({
             ok: true,
-            settings: senderTab
+            settings: isContentScript
               ? { ...settings, aiConfig: AI.sanitizeAiConfigForContent(settings.aiConfig) }
               : settings,
           });
           return;
         }
         case 'RESET_SETTINGS': {
-          if (senderTab) {
+          if (isContentScript) {
             sendResponse({ ok: false, error: 'Akses ditolak.' });
             return;
           }
@@ -910,7 +915,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           return;
         }
         case 'TEST_AI_CONNECTION': {
-          if (senderTab) {
+          if (isContentScript) {
             sendResponse({ ok: false, message: 'Akses ditolak.' });
             return;
           }
