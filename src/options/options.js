@@ -406,6 +406,7 @@
   function renderAiTab() {
     const cfg = { ...AI.DEFAULT_AI_CONFIG, ...(settings.aiConfig || {}) };
     document.getElementById('aiRoutingToggle').checked = cfg.aiRoutingEnabled !== false;
+    document.getElementById('smartAssistToggle').checked = cfg.smartAssistEnabled !== false;
     document.getElementById('autoPilotToggle').checked = cfg.autoPilotEnabled !== false;
     document.getElementById('autoPilotModeSelect').value = cfg.autoPilotMode || 'smart-brief';
 
@@ -430,13 +431,18 @@
     llmKey.value = cfg.llmApiKey || '';
     llmKey.placeholder = prov.keyPlaceholder || '';
     customEndpoint.value = cfg.llmCustomEndpoint || '';
-    customWrap.classList.toggle('hidden', llmSelect.value !== 'custom');
+    customEndpoint.placeholder =
+      llmSelect.value === '9router'
+        ? 'http://localhost:20128/v1/chat/completions'
+        : 'http://localhost:11434/v1/chat/completions';
+    customWrap.classList.toggle('hidden', !prov.allowsCustomEndpoint);
   }
 
   function readAiFormConfig() {
     return {
       ...(settings.aiConfig || {}),
       aiRoutingEnabled: document.getElementById('aiRoutingToggle').checked,
+      smartAssistEnabled: document.getElementById('smartAssistToggle').checked,
       autoPilotEnabled: document.getElementById('autoPilotToggle').checked,
       autoPilotMode: document.getElementById('autoPilotModeSelect').value,
       searchApiProvider: document.getElementById('searchApiProviderSelect').value,
@@ -463,6 +469,9 @@
   document.getElementById('aiRoutingToggle').addEventListener('change', () => {
     updateSettings({ aiConfig: readAiFormConfig() });
   });
+  document.getElementById('smartAssistToggle').addEventListener('change', () => {
+    updateSettings({ aiConfig: readAiFormConfig() });
+  });
   document.getElementById('autoPilotToggle').addEventListener('change', () => {
     updateSettings({ aiConfig: readAiFormConfig() });
   });
@@ -480,7 +489,12 @@
     document.getElementById('llmModelInput').value = prov.defaultModel;
     document.getElementById('llmModelInput').placeholder = prov.defaultModel;
     document.getElementById('llmApiKeyInput').placeholder = prov.keyPlaceholder || '';
-    document.getElementById('customEndpointWrap').classList.toggle('hidden', ev.target.value !== 'custom');
+    const customEndpoint = document.getElementById('llmCustomEndpointInput');
+    customEndpoint.placeholder =
+      ev.target.value === '9router'
+        ? 'http://localhost:20128/v1/chat/completions'
+        : 'http://localhost:11434/v1/chat/completions';
+    document.getElementById('customEndpointWrap').classList.toggle('hidden', !prov.allowsCustomEndpoint);
   });
 
   document.getElementById('saveSearchApiBtn').addEventListener('click', () => {
@@ -489,7 +503,10 @@
 
   document.getElementById('saveLlmApiBtn').addEventListener('click', () => {
     const draft = readAiFormConfig();
-    if (draft.llmProvider === 'custom') {
+    if (
+      draft.llmProvider === 'custom' ||
+      (draft.llmProvider === '9router' && String(draft.llmCustomEndpoint || '').trim())
+    ) {
       const check = AI.validateAiEndpoint(draft.llmCustomEndpoint);
       if (!check.valid) {
         const st = document.getElementById('llmTestStatus');

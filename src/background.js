@@ -898,6 +898,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           sendResponse(res);
           return;
         }
+        case 'RUN_SMART_ASSIST': {
+          const settings = await Storage.loadSettings();
+          const res = await AI.runSmartAssist(msg.query || '', settings);
+          sendResponse(res);
+          return;
+        }
         case 'GET_LAST_AUTOPILOT': {
           const last = await getLastAutoPilot();
           sendResponse({ ok: true, result: last });

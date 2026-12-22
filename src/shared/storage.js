@@ -10,6 +10,7 @@
 
   const FALLBACK_AI_CONFIG = {
     aiRoutingEnabled: true,
+    smartAssistEnabled: true,
     autoPilotEnabled: true,
     autoPilotMode: 'smart-brief',
     llmProvider: 'gemini',
@@ -308,7 +309,7 @@
 
     const merged = mergeWithDefaults(sanitized);
 
-    const validLlmProviders = ['gemini', 'openai', 'openrouter', 'groq', 'perplexity', 'custom'];
+    const validLlmProviders = ['gemini', 'openai', 'openrouter', 'groq', 'perplexity', '9router', 'custom'];
     if (!validLlmProviders.includes(merged.aiConfig.llmProvider)) {
       merged.aiConfig.llmProvider = current.aiConfig.llmProvider || 'gemini';
     }

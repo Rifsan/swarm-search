@@ -52,6 +52,16 @@
       defaultModel: 'sonar',
       keyPlaceholder: 'pplx-...',
     },
+    '9router': {
+      id: '9router',
+      name: '9Router (Local AI Proxy)',
+      type: 'openai',
+      endpoint: 'http://localhost:20128/v1/chat/completions',
+      defaultModel: 'auto',
+      keyPlaceholder: 'sk_9router (optional locally)',
+      optionalKey: true,
+      allowsCustomEndpoint: true,
+    },
     custom: {
       id: 'custom',
       name: 'Custom OpenAI-Compatible (Ollama / DeepSeek / dll.)',
@@ -59,6 +69,8 @@
       endpoint: '',
       defaultModel: 'llama3.2',
       keyPlaceholder: 'Opsional untuk Ollama lokal',
+      optionalKey: true,
+      allowsCustomEndpoint: true,
     },
   };
 
@@ -79,6 +91,7 @@
 
   const DEFAULT_AI_CONFIG = {
     aiRoutingEnabled: true,
+    smartAssistEnabled: true,
     autoPilotEnabled: true,
     autoPilotMode: 'smart-brief', // 'smart-brief' | 'full-autopilot' | 'research-only'
     llmProvider: 'gemini',
@@ -178,12 +191,17 @@
     const hasCustomLocal =
       cfg.llmProvider === 'custom' &&
       validateAiEndpoint(cfg.llmCustomEndpoint).valid;
+    const hasLocalRouter =
+      cfg.llmProvider === '9router' &&
+      (!String(cfg.llmCustomEndpoint || '').trim() ||
+        validateAiEndpoint(cfg.llmCustomEndpoint).valid);
 
     return {
-      hasLlmKey: hasLlmKey || hasCustomLocal,
+      hasLlmKey: hasLlmKey || hasCustomLocal || hasLocalRouter,
       hasSearchKey,
-      aiReady: hasLlmKey || hasSearchKey || hasCustomLocal,
+      aiReady: hasLlmKey || hasSearchKey || hasCustomLocal || hasLocalRouter,
       aiRoutingEnabled: cfg.aiRoutingEnabled !== false,
+      smartAssistEnabled: cfg.smartAssistEnabled !== false,
       autoPilotEnabled: cfg.autoPilotEnabled !== false,
       autoPilotMode: cfg.autoPilotMode || 'smart-brief',
       llmProvider: cfg.llmProvider || 'gemini',
@@ -221,7 +239,7 @@
     const apiKey = (cfg.llmApiKey || '').trim();
     const opts = params || {};
 
-    if (cfg.llmProvider !== 'custom' && !apiKey) {
+    if (!provider.optionalKey && !apiKey) {
       return { ok: false, text: '', error: `API token ${provider.name} belum diisi.` };
     }
 
@@ -283,11 +301,19 @@
           return { ok: false, text: '', error: check.error };
         }
         endpoint = cfg.llmCustomEndpoint.trim();
+      } else if (cfg.llmProvider === '9router' && String(cfg.llmCustomEndpoint || '').trim()) {
+        const check = validateAiEndpoint(cfg.llmCustomEndpoint);
+        if (!check.valid) {
+          return { ok: false, text: '', error: check.error };
+        }
+        endpoint = cfg.llmCustomEndpoint.trim();
       }
 
       const headers = { 'Content-Type': 'application/json' };
       if (apiKey) {
         headers.Authorization = `Bearer ${apiKey}`;
+      } else if (cfg.llmProvider === '9router') {
+        headers.Authorization = 'Bearer sk_9router';
       }
       if (cfg.llmProvider === 'openrouter') {
         headers['HTTP-Referer'] = 'https://swarmsearch.local';
@@ -305,7 +331,12 @@
         messages,
         temperature: typeof opts.temperature === 'number' ? opts.temperature : 0.2,
       };
-      if (opts.jsonMode && cfg.llmProvider !== 'perplexity' && cfg.llmProvider !== 'custom') {
+      if (
+        opts.jsonMode &&
+        cfg.llmProvider !== 'perplexity' &&
+        cfg.llmProvider !== 'custom' &&
+        cfg.llmProvider !== '9router'
+      ) {
         body.response_format = { type: 'json_object' };
       }
 
@@ -816,6 +847,321 @@
     };
   }
 
+  const COMMON_SEARCH_TYPOS = {
+    serach: 'search',
+    seacrh: 'search',
+    pyton: 'python',
+    phyton: 'python',
+    javascrpt: 'javascript',
+    typescrpt: 'typescript',
+    tutorila: 'tutorial',
+    tutrial: 'tutorial',
+    dowload: 'download',
+    downlod: 'download',
+    rekomndasi: 'rekomendasi',
+    rekomendai: 'rekomendasi',
+    bagaimna: 'bagaimana',
+    gmana: 'gimana',
+    algoritam: 'algorithm',
+    dokumnetasi: 'dokumentasi',
+    dokumentas: 'dokumentasi',
+    extention: 'extension',
+    ekstention: 'extension',
+    exstension: 'extension',
+    compair: 'compare',
+    eror: 'error',
+    progam: 'program',
+    framwork: 'framework',
+    framwrok: 'framework',
+    librry: 'library',
+    libary: 'library',
+    githb: 'github',
+    gogle: 'google',
+    youtbe: 'youtube',
+    reddt: 'reddit',
+    wikpedia: 'wikipedia',
+    reseach: 'research',
+    reserch: 'research',
+    explan: 'explain',
+    artikle: 'artikel',
+    jurnl: 'jurnal',
+  };
+
+  const FILLER_PREFIX_RE = /^(?:(?:tolong|coba|bisa)\s+(?:carikan|cariin|cari|search)|please\s+(?:search\s+for|find)|help\s+me\s+(?:find|search)|can\s+you\s+(?:find|search))\s+/i;
+
+  function resolveUiLang(settings) {
+    if (i18nMod && typeof i18nMod.resolveLanguage === 'function') {
+      return i18nMod.resolveLanguage(settings && settings.language);
+    }
+    return 'en';
+  }
+
+  function localizedCoachingTip(intentId, lang) {
+    const tips = {
+      en: {
+        coding_repo: 'Add language or license keywords (e.g. "typescript MIT") or use site:github.com.',
+        coding_debug: 'Paste the exact error message in quotes ("...") and include your framework version.',
+        academic: 'Include "arxiv", "pdf", or a year range to surface primary papers directly.',
+        community_review: 'Add site:reddit.com or "vs" to find real user comparisons instead of ad roundups.',
+        video: 'Pair the topic with "walkthrough" or "benchmark" to skip generic overview clips.',
+        reference: 'Use concise noun phrases rather than full sentences for cleaner encyclopedia matches.',
+        privacy: 'Keep keywords short and avoid filler words so independent indexes rank better.',
+        ai_explain: 'Specify your level or goal (e.g. "for beginners" or "with code example").',
+        general: 'Drop filler words, put exact terms in quotes, and try site: for primary sources.',
+      },
+      id: {
+        coding_repo: 'Tambahkan bahasa/lisensi (mis. "typescript MIT") atau pakai operator site:github.com.',
+        coding_debug: 'Apit pesan error asli dengan tanda kutip ("...") dan sertakan versi framework.',
+        academic: 'Tambahkan kata "arxiv", "pdf", atau tahun agar jurnal primer langsung muncul.',
+        community_review: 'Tambahkan site:reddit.com atau "vs" untuk pengalaman pengguna nyata, bukan artikel iklan.',
+        video: 'Tambahkan kata "demo" atau "benchmark" agar langsung menemukan video teknis.',
+        reference: 'Gunakan frasa kata benda singkat dibanding kalimat panjang untuk hasil ensiklopedia akurat.',
+        privacy: 'Gunakan kata kunci singkat tanpa kata pengisi agar indeks independen lebih relevan.',
+        ai_explain: 'Sebutkan konteks atau level (mis. "pemula" atau "contoh kode").',
+        general: 'Hapus kata pengisi, pakai tanda kutip untuk frasa pasti, dan manfaatkan site: untuk sumber resmi.',
+      },
+      zh: {
+        coding_repo: '加上语言或协议关键词（如 "typescript MIT"）或使用 site:github.com。',
+        coding_debug: '用引号包裹完整报错信息，并补充框架版本号。',
+        academic: '加上 "arxiv"、"pdf" 或年份，可直接定位一手论文。',
+        community_review: '加上 site:reddit.com 或 "vs" 获取真实体验与对比。',
+        video: '配合 "demo" 或 "benchmark" 更容易找到实操视频。',
+        reference: '使用简短名词短语比长句更适合百科检索。',
+        privacy: '保持关键词精简，避免多余口语词。',
+        ai_explain: '注明场景或难度（如“入门”或“代码示例”）。',
+        general: '去掉多余措辞，对精准短语加引号，并尝试 site: 限定官方来源。',
+      },
+      ja: {
+        coding_repo: '言語名やライセンス（例: "typescript MIT"）や site:github.com を追加してください。',
+        coding_debug: 'エラーメッセージを引用符 ("...") で囲み、バージョンも添えてください。',
+        academic: '"arxiv"、"pdf"、発行年を加えると一次論文が見つかりやすくなります。',
+        community_review: 'site:reddit.com や "vs" を付けると宣伝記事を避けやすくなります。',
+        video: '"demo" や "benchmark" を併用すると検証動画に絞れます。',
+        reference: '長文より短い名詞句のほうが事典系で高精度です。',
+        privacy: 'フィラー語を省き短いキーワードに絞ってください。',
+        ai_explain: '対象レベルや目的（例: "入門" / "コード例"）を添えてください。',
+        general: '不要な語を削り、完全一致には引用符、公式限定には site: を活用しましょう。',
+      },
+      ru: {
+        coding_repo: 'Добавьте язык/лицензию (например "typescript MIT") или site:github.com.',
+        coding_debug: 'Возьмите текст ошибки в кавычки ("...") и укажите версию фреймворка.',
+        academic: 'Добавьте "arxiv", "pdf" или год, чтобы сразу находить первоисточники.',
+        community_review: 'Используйте site:reddit.com или "vs" для реальных отзывов вместо рекламы.',
+        video: 'Добавьте "demo" или "benchmark" для технических разборов.',
+        reference: 'Короткие словосочетания работают точнее длинных предложений.',
+        privacy: 'Убирайте вводные слова для более чистой выдачи независимых индексов.',
+        ai_explain: 'Уточните уровень или цель (например "для начинающих" или "с примером кода").',
+        general: 'Уберите лишние слова, используйте кавычки и оператор site: для официальных источников.',
+      },
+    };
+    const pack = tips[lang] || tips.en;
+    return pack[intentId] || pack.general;
+  }
+
+  function buildLocalSearchAssist(rawQuery, settings) {
+    const originalQuery = String(rawQuery || '').trim();
+    const cleanedBase = originalQuery
+      .replace(FILLER_PREFIX_RE, '')
+      .replace(/\s+/g, ' ')
+      .replace(/[?!.,;:]{2,}/g, (m) => m[0])
+      .trim();
+
+    const fixedTokens = (cleanedBase || originalQuery).split(' ').map((tok) => {
+      const m = tok.match(/^([^A-Za-zÀ-ÿ]*)([A-Za-zÀ-ÿ]+)([^A-Za-zÀ-ÿ]*)$/);
+      if (!m) return tok;
+      const lower = m[2].toLowerCase();
+      const repl = COMMON_SEARCH_TYPOS[lower];
+      if (!repl) return tok;
+      return `${m[1]}${repl}${m[3]}`;
+    });
+    const correctedQuery = fixedTokens.join(' ').trim() || originalQuery;
+    const analysis = intentMod
+      ? intentMod.analyzeQuery(correctedQuery, settings)
+      : {
+          intentId: 'general',
+          recommendedEngineId: 'google',
+          recommendedEngineName: 'Google',
+        };
+    const year = new Date().getFullYear();
+    const lang = resolveUiLang(settings);
+    const operators = [];
+    const candidateSuggestions = [correctedQuery];
+
+    if (analysis.intentId === 'coding_repo') {
+      operators.push('site:github.com');
+      candidateSuggestions.push(`${correctedQuery} site:github.com`);
+      candidateSuggestions.push(`${correctedQuery} open source documentation`);
+    } else if (analysis.intentId === 'coding_debug') {
+      operators.push('""', 'site:stackoverflow.com');
+      candidateSuggestions.push(`"${correctedQuery}"`);
+      candidateSuggestions.push(`${correctedQuery} site:stackoverflow.com`);
+    } else if (analysis.intentId === 'academic') {
+      operators.push('site:arxiv.org', 'filetype:pdf');
+      candidateSuggestions.push(`${correctedQuery} site:arxiv.org`);
+      candidateSuggestions.push(`${correctedQuery} filetype:pdf ${year}`);
+    } else if (analysis.intentId === 'community_review') {
+      operators.push('site:reddit.com');
+      candidateSuggestions.push(`${correctedQuery} site:reddit.com`);
+      candidateSuggestions.push(`${correctedQuery} comparison ${year}`);
+    } else if (analysis.intentId === 'video') {
+      candidateSuggestions.push(`${correctedQuery} demo walkthrough`);
+      candidateSuggestions.push(`${correctedQuery} benchmark ${year}`);
+    } else {
+      operators.push('""', `after:${year - 1}`);
+      candidateSuggestions.push(`"${correctedQuery}"`);
+      candidateSuggestions.push(`${correctedQuery} ${year}`);
+    }
+
+    const seen = new Set();
+    const suggestions = [];
+    for (const s of candidateSuggestions) {
+      const clean = String(s || '').trim();
+      const key = clean.toLowerCase();
+      if (!clean || seen.has(key)) continue;
+      seen.add(key);
+      suggestions.push(clean);
+      if (suggestions.length >= 3) break;
+    }
+
+    return {
+      originalQuery,
+      correctedQuery,
+      suggestions,
+      coachingTip: localizedCoachingTip(analysis.intentId, lang),
+      operators,
+      recommendedEngineId: analysis.recommendedEngineId,
+      recommendedEngineName: analysis.recommendedEngineName,
+      intentId: analysis.intentId,
+    };
+  }
+
+  async function runSmartAssist(rawQuery, settings, fetchImpl) {
+    const query = String(rawQuery || '').trim();
+    if (!query) {
+      return { ok: false, error: 'Query pencarian kosong.' };
+    }
+    const cfg = { ...DEFAULT_AI_CONFIG, ...(settings && settings.aiConfig ? settings.aiConfig : {}) };
+    if (cfg.smartAssistEnabled === false) {
+      return { ok: false, disabled: true, error: 'Smart Assist sedang dinonaktifkan di Pengaturan.' };
+    }
+
+    const localAssist = buildLocalSearchAssist(query, settings);
+    const aiStatus = sanitizeAiConfigForContent(cfg);
+    if (!aiStatus.hasLlmKey) {
+      return {
+        ok: true,
+        usedAi: false,
+        needsSetup: true,
+        provider: 'local',
+        providerName: 'Local',
+        ...localAssist,
+        warning: '',
+      };
+    }
+
+    const provider = LLM_PROVIDERS[cfg.llmProvider] || LLM_PROVIDERS.gemini;
+    const enabledEngines = getEnabledEngines(settings);
+    const enabledIds = new Set(enabledEngines.map((e) => e.id));
+    const uiLang = resolveUiLang(settings);
+    const langNames = {
+      en: 'English',
+      id: 'Indonesian',
+      zh: 'Simplified Chinese',
+      ja: 'Japanese',
+      ru: 'Russian',
+    };
+    const responseLang = langNames[uiLang] || 'English';
+
+    const systemPrompt =
+      'You are a concise Search Query Assistant. Fix typos and phrasing, suggest up to 3 sharper search queries (using helpful operators like site:, quotes, or year when relevant), and give one practical 1-sentence coaching tip on how to search better. Respond ONLY with valid JSON: {"correctedQuery":"...","suggestions":["..."],"coachingTip":"...","operators":["..."],"recommendedEngineId":"..."}. Write coachingTip in ' +
+      responseLang +
+      '.';
+    const userPrompt = JSON.stringify({
+      query,
+      detectedIntent: localAssist.intentId,
+      availableEngines: enabledEngines.map((e) => e.id),
+      localCorrected: localAssist.correctedQuery,
+    });
+
+    const llmRes = await callLlm(
+      cfg,
+      { systemPrompt, userPrompt, jsonMode: true, temperature: 0.2 },
+      fetchImpl
+    );
+
+    if (!llmRes.ok) {
+      return {
+        ok: true,
+        usedAi: false,
+        needsSetup: false,
+        provider: 'local',
+        providerName: 'Local',
+        ...localAssist,
+        warning: llmRes.error || 'AI provider unavailable.',
+      };
+    }
+
+    const parsed = extractJsonObject(llmRes.text);
+    if (!parsed) {
+      return {
+        ok: true,
+        usedAi: false,
+        needsSetup: false,
+        provider: 'local',
+        providerName: 'Local',
+        ...localAssist,
+        warning: 'Respons AI tidak berupa JSON valid.',
+      };
+    }
+
+    const correctedQuery =
+      typeof parsed.correctedQuery === 'string' && parsed.correctedQuery.trim()
+        ? parsed.correctedQuery.trim()
+        : localAssist.correctedQuery;
+
+    const seen = new Set();
+    const suggestions = [];
+    for (const item of [
+      ...(Array.isArray(parsed.suggestions) ? parsed.suggestions : []),
+      ...localAssist.suggestions,
+    ]) {
+      const clean = String(item || '').trim();
+      const key = clean.toLowerCase();
+      if (!clean || seen.has(key)) continue;
+      seen.add(key);
+      suggestions.push(clean);
+      if (suggestions.length >= 3) break;
+    }
+
+    const recId =
+      typeof parsed.recommendedEngineId === 'string' && enabledIds.has(parsed.recommendedEngineId)
+        ? parsed.recommendedEngineId
+        : localAssist.recommendedEngineId;
+    const recEngine = enabledEngines.find((e) => e.id === recId);
+
+    return {
+      ok: true,
+      usedAi: true,
+      needsSetup: false,
+      provider: cfg.llmProvider,
+      providerName: provider.name,
+      originalQuery: query,
+      correctedQuery,
+      suggestions,
+      coachingTip:
+        typeof parsed.coachingTip === 'string' && parsed.coachingTip.trim()
+          ? parsed.coachingTip.trim()
+          : localAssist.coachingTip,
+      operators: Array.isArray(parsed.operators)
+        ? parsed.operators.map((o) => String(o || '').trim()).filter(Boolean).slice(0, 4)
+        : localAssist.operators,
+      recommendedEngineId: recId,
+      recommendedEngineName: recEngine ? recEngine.name : localAssist.recommendedEngineName,
+      intentId: localAssist.intentId,
+      warning: '',
+    };
+  }
+
   const api = {
     LLM_PROVIDERS,
     SEARCH_API_PROVIDERS,
@@ -825,6 +1171,8 @@
     sanitizeAiConfigForContent,
     callLlm,
     callSearchApi,
+    buildLocalSearchAssist,
+    runSmartAssist,
     aiAnalyzeAndOptimize,
     runAutoPilot,
     testProviderConnection,

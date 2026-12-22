@@ -24,9 +24,10 @@ SwarmSearch eliminates tab juggling and retyping — with **zero runtime depende
 - **Auto-Pick Best Search Engine** — Detects query intent locally across **5 languages (English, Indonesian, Simplified Chinese, Japanese, Russian)** and routes to the strongest engine. Supports custom keyword routing rules and per-category overrides.
 - **Instant Floating Search Switcher** — Isolated Shadow DOM dock on search result pages across 14 built-in engines (Google, Scholar, Perplexity, Brave, DuckDuckGo, YouTube, Reddit, GitHub, Stack Overflow, Bing, Wikipedia, Startpage, Ecosia, Yandex) plus your own custom HTTPS engines. Switch engines with one click without retyping (`Ctrl+Click` or middle-click for a new tab).
 - **Tab Swarm & Auto Tab Grouping** — Open 2–4 complementary engines at once inside a single color-coded Tab Group. Includes 6 built-in presets, custom presets, and a one-click **`Simpan Tab`** action to keep the winning tab and close the rest.
-- **BYOK AI Routing & AI Auto-Pilot (Optional)** — Plug in your own API token:
+- **BYOK AI Routing, Search Smart Assistance & AI Auto-Pilot (Optional)** — Plug in your own API token or local **9Router** proxy:
+  - **Search Smart Assistance (`Assist` button in Popup & `Alt+S` Palette):** Fixes typos, removes filler words, proposes up to 3 sharper queries with search operators, and shows concise search coaching tips in your active UI language (works locally even before an API key is configured).
   - **Web Search / Crawler API:** Firecrawl Search & Scrape (optional markdown) or Tavily AI Search.
-  - **AI Brain / LLM API:** Google Gemini, OpenAI, OpenRouter, Groq, Perplexity Sonar, or any custom OpenAI-compatible endpoint (including local Ollama).
+  - **AI Brain / LLM API:** Google Gemini, OpenAI, OpenRouter, Groq, Perplexity Sonar, **9Router** (`http://localhost:20128/v1/chat/completions`), or any custom OpenAI-compatible endpoint (including local Ollama).
   - Supports **Smart Brief** (side drawer summary + verified sources), **Full Auto-Pilot**, and **Research Only** modes. Raw tokens stay strictly inside `chrome.storage.local` and are never exposed to visited web pages.
 - **Minimal Modern UI (System / Light / Dark + 5 Languages)** — Monochrome inline SVG icons, hairline borders, frosted glass surfaces, live OS theme sync, and instant UI switching between **Auto / English / Bahasa Indonesia / 中文 (简体) / 日本語 / Русский** across Popup, Options, Floating Dock, Command Palette, and AI Drawer.
 

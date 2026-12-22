@@ -52,6 +52,8 @@
       '<circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/>',
     folder:
       '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>',
+    wand:
+      '<path d="M15 4l5 5-11 11-5-5L15 4z"/><path d="M12 7l5 5"/><path d="M5 3v2M3 5h2M19 15v2M17 17h2"/>',
   };
 
   function svg(name, size, className) {

@@ -164,6 +164,14 @@
 
           <div class="setting-row">
             <div>
+              <strong data-i18n="enableSmartAssist">Enable Search Smart Assistance</strong>
+              <p data-i18n="enableSmartAssistDesc"></p>
+            </div>
+            <input id="smartAssistToggle" type="checkbox" class="switch" />
+          </div>
+
+          <div class="setting-row">
+            <div>
               <strong data-i18n="enableAutoPilot">Enable AI Auto-Pilot</strong>
               <p data-i18n="enableAutoPilotDesc"></p>
             </div>
@@ -237,6 +245,7 @@
                 <option value="openrouter">OpenRouter</option>
                 <option value="groq">Groq</option>
                 <option value="perplexity">Perplexity Sonar</option>
+                <option value="9router">9Router (Local AI Proxy - localhost:20128)</option>
                 <option value="custom">Custom OpenAI-Compatible (Ollama / DeepSeek)</option>
               </select>
             </div>

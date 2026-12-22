@@ -20,10 +20,11 @@ Ekstensi browser (Chrome / Edge / Brave / Chromium - Manifest V3) dengan antarmu
    - 6 preset bawaan (`Auto Smart Swarm`, `All-Round Best`, `Dev & Coding`, `Riset & Jurnal`, `Privacy Clean`, `Review & Video`) plus dukungan preset kustom.
    - Tombol **`Simpan Tab`** pada bar Swarm untuk menyimpan tab pemenang dan menutup tab lainnya dalam satu klik.
 
-4. **AI-Powered Routing & AI Auto-Pilot (BYO API Token)**
-   - Masukkan API token Anda sendiri di **Pengaturan -> AI & API Keys**:
+4. **AI-Powered Routing, Search Smart Assistance & AI Auto-Pilot (BYO API Token / 9Router)**
+   - **Search Smart Assistance (tombol `Assist` di Popup & Palette `Alt+S`):** Membantu memperbaiki typo & kata pengisi, menyarankan hingga 3 query lebih akurat (lengkap dengan operator seperti `site:` / kutip / tahun), dan memberi tips singkat cara mencari dalam bahasa aktif Anda (tetap berfungsi lokal meski API key belum diisi).
+   - Masukkan API token atau hubungkan **9Router** Anda sendiri di **Pengaturan -> AI & API Keys**:
      - **Web Search / Crawler API**: Firecrawl Search & Scrape (opsional markdown) atau Tavily.
-     - **AI Brain / LLM API**: Google Gemini, OpenAI, OpenRouter, Groq, Perplexity Sonar, atau Custom OpenAI-Compatible (Ollama lokal / DeepSeek).
+     - **AI Brain / LLM API**: Google Gemini, OpenAI, OpenRouter, Groq, Perplexity Sonar, **9Router** (`http://localhost:20128/v1/chat/completions`), atau Custom OpenAI-Compatible (Ollama lokal / DeepSeek).
    - Mendukung 3 mode: **Smart Brief** (ringkasan & sumber di drawer), **Full Auto-Pilot**, dan **Research Only**.
    - Tombol **Test Koneksi** tersedia untuk memverifikasi token secara langsung.
    - Semua token disimpan lokal di `chrome.storage.local` dan tidak pernah dikirim ke halaman website yang dikunjungi.

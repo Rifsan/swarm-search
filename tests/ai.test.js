@@ -326,3 +326,113 @@ test('intent recognizes !ai and !pilot explicit triggers', () => {
   assert.equal(a2.isExplicitAutoPilot, true);
   assert.equal(a2.cleanQuery, 'error cors di express');
 });
+
+test('9router provider works with default localhost:20128 endpoint, optional key, and custom override', async () => {
+  const sanitized = AI.sanitizeAiConfigForContent({ llmProvider: '9router', llmApiKey: '' });
+  assert.equal(sanitized.hasLlmKey, true);
+  assert.equal(sanitized.aiReady, true);
+  assert.equal(sanitized.smartAssistEnabled, true);
+
+  let seenUrl = '';
+  let seenAuth = '';
+  let seenBody = null;
+  const defRes = await AI.callLlm(
+    { llmProvider: '9router', llmApiKey: '', llmModel: 'auto' },
+    { systemPrompt: 'sys', userPrompt: 'hi', jsonMode: true },
+    async (url, opts) => {
+      seenUrl = url;
+      seenAuth = opts.headers.Authorization;
+      seenBody = JSON.parse(opts.body);
+      return mockJsonResponse({ choices: [{ message: { content: 'OK' } }] });
+    }
+  );
+  assert.equal(defRes.ok, true);
+  assert.equal(seenUrl, 'http://localhost:20128/v1/chat/completions');
+  assert.equal(seenAuth, 'Bearer sk_9router');
+  assert.equal('response_format' in seenBody, false);
+
+  let overrideUrl = '';
+  await AI.callLlm(
+    {
+      llmProvider: '9router',
+      llmApiKey: 'sk-custom-9r',
+      llmCustomEndpoint: 'https://router.example.com/v1/chat/completions',
+    },
+    { userPrompt: 'hi' },
+    async (url, opts) => {
+      overrideUrl = url;
+      assert.equal(opts.headers.Authorization, 'Bearer sk-custom-9r');
+      return mockJsonResponse({ choices: [{ message: { content: 'OK' } }] });
+    }
+  );
+  assert.equal(overrideUrl, 'https://router.example.com/v1/chat/completions');
+});
+
+test('buildLocalSearchAssist fixes typos, strips filler words, and suggests up to 3 operators', () => {
+  const settings = Storage.mergeWithDefaults({ language: 'id' });
+  const res = AI.buildLocalSearchAssist('tolong carikan tutorila pyton githb', settings);
+  assert.equal(res.correctedQuery, 'tutorial python github');
+  assert.ok(res.suggestions.length >= 2 && res.suggestions.length <= 3);
+  assert.ok(res.suggestions[0].includes('tutorial python github'));
+  assert.ok(res.coachingTip.length > 10);
+});
+
+test('runSmartAssist supports 9router JSON response, graceful fallback on error, and local mode without keys', async () => {
+  const noKey = Storage.mergeWithDefaults({ aiConfig: { llmProvider: 'openai', llmApiKey: '' } });
+  const localRes = await AI.runSmartAssist('serach pyton eror', noKey);
+  assert.equal(localRes.ok, true);
+  assert.equal(localRes.usedAi, false);
+  assert.equal(localRes.needsSetup, true);
+  assert.equal(localRes.correctedQuery, 'search python error');
+
+  const routerSettings = Storage.mergeWithDefaults({
+    language: 'en',
+    aiConfig: { llmProvider: '9router', llmApiKey: '', llmModel: 'auto' },
+  });
+  const aiRes = await AI.runSmartAssist('rust async runtime', routerSettings, async () =>
+    mockJsonResponse({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              correctedQuery: 'rust async runtime tokio comparison',
+              suggestions: [
+                'rust async runtime tokio vs smol',
+                'site:github.com tokio-rs tokio',
+                'rust async runtime benchmark 2026',
+              ],
+              coachingTip: 'Add crate names or "benchmark" to compare real throughput.',
+              operators: ['site:github.com'],
+              recommendedEngineId: 'github',
+            }),
+          },
+        },
+      ],
+    })
+  );
+  assert.equal(aiRes.ok, true);
+  assert.equal(aiRes.usedAi, true);
+  assert.equal(aiRes.provider, '9router');
+  assert.equal(aiRes.recommendedEngineId, 'github');
+  assert.equal(aiRes.suggestions.length, 3);
+
+  const errFallback = await AI.runSmartAssist('serach pyton', routerSettings, async () => {
+    throw new Error('ECONNREFUSED');
+  });
+  assert.equal(errFallback.ok, true);
+  assert.equal(errFallback.usedAi, false);
+  assert.equal(errFallback.needsSetup, false);
+  assert.ok(errFallback.warning.includes('ECONNREFUSED'));
+});
+
+test('Storage.parseSettingsBackup accepts llmProvider 9router', () => {
+  const current = Storage.mergeWithDefaults(null);
+  const raw = JSON.stringify({
+    schemaVersion: 1,
+    settings: { aiConfig: { llmProvider: '9router', smartAssistEnabled: true } },
+  });
+  const parsed = Storage.parseSettingsBackup(raw, current);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.settings.aiConfig.llmProvider, '9router');
+  assert.equal(parsed.settings.aiConfig.smartAssistEnabled, true);
+});

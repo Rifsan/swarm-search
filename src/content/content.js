@@ -658,6 +658,89 @@
         background: var(--surface);
       }
 
+      .ss-assist-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--accent-text);
+        border-radius: 7px;
+        padding: 4px 8px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .ss-assist-btn:hover {
+        border-color: var(--accent-border);
+        background: var(--accent-soft);
+      }
+
+      .ss-assist-box {
+        padding: 9px 11px;
+        border-radius: 10px;
+        border: 1px solid var(--accent-border);
+        background: var(--surface);
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        font-size: 11.5px;
+      }
+
+      .ss-assist-box.hidden {
+        display: none;
+      }
+
+      .ss-assist-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .ss-assist-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .ss-assist-badge {
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        background: var(--bg-solid);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 1px 6px;
+      }
+
+      .ss-assist-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .ss-assist-query {
+        flex: 1;
+        min-width: 0;
+        font-weight: 600;
+        color: var(--text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .ss-assist-tip {
+        color: var(--text-secondary);
+        font-size: 11px;
+        line-height: 1.38;
+      }
+
       .ss-modal-section-label {
         font-size: 10.5px;
         font-weight: 600;
@@ -1220,9 +1303,11 @@
               autocomplete="off"
               spellcheck="false"
             />
+            <button class="ss-assist-btn" id="ss-modal-assist-btn" title="${escapeHtml(tr('smartAssistTitle'))}">${Icons.svg('wand', 12)}<span>${escapeHtml(tr('smartAssistLabel'))}</span></button>
             <button class="ss-modal-close" id="ss-modal-close">Esc</button>
           </div>
           <div class="ss-modal-body">
+            <div class="ss-assist-box hidden" id="ss-modal-assist-box"></div>
             <div class="ss-modal-reco">
               <div class="ss-modal-reco-info">
                 <div class="ss-modal-reco-title" id="ss-reco-title">${Icons.svg('compass', 13)}<span>${escapeHtml(analysis.intentLabel)} - ${escapeHtml(analysis.recommendedEngineName)}</span></div>
@@ -1273,6 +1358,8 @@
     const input = modalContainer.querySelector('#ss-modal-input');
     const backdrop = modalContainer.querySelector('#ss-backdrop');
     const closeBtn = modalContainer.querySelector('#ss-modal-close');
+    const assistBtn = modalContainer.querySelector('#ss-modal-assist-btn');
+    const assistBox = modalContainer.querySelector('#ss-modal-assist-box');
     const autoBtn = modalContainer.querySelector('#ss-modal-auto-btn');
     const aiBtn = modalContainer.querySelector('#ss-modal-ai-btn');
     const swarmBtn = modalContainer.querySelector('#ss-modal-swarm-btn');
@@ -1320,6 +1407,75 @@
       });
     }
     closeBtn?.addEventListener('click', closeModal);
+    assistBtn?.addEventListener('click', async () => {
+      const q = (input ? input.value : modalQuery).trim();
+      if (!assistBox) return;
+      if (!q) {
+        assistBox.classList.remove('hidden');
+        assistBox.innerHTML = `<div class="ss-assist-tip">${escapeHtml(tr('smartAssistEmptyQuery'))}</div>`;
+        input?.focus();
+        return;
+      }
+      assistBox.classList.remove('hidden');
+      assistBox.innerHTML = `<div class="ss-assist-tip">${escapeHtml(tr('smartAssistLoading'))}</div>`;
+      const res = await safeSendMessage({ type: 'RUN_SMART_ASSIST', query: q });
+      if (!res || !res.ok) {
+        assistBox.innerHTML = `<div class="ss-assist-tip">${escapeHtml((res && res.error) || tr('smartAssistEmptyQuery'))}</div>`;
+        return;
+      }
+      const modeBadge = res.usedAi
+        ? `${tr('smartAssistAiMode')} · ${res.provider}`
+        : tr('smartAssistLocalMode');
+      const chipsHtml = (Array.isArray(res.suggestions) ? res.suggestions.slice(0, 3) : [])
+        .map(
+          (s) =>
+            `<button class="ss-modal-chip" data-assist-suggest="${escapeHtml(s)}" title="${escapeHtml(s)}">${escapeHtml(s)}</button>`
+        )
+        .join('');
+      assistBox.innerHTML = `
+        <div class="ss-assist-head">
+          <span class="ss-assist-title">${Icons.svg('wand', 12)}<span>${escapeHtml(tr('smartAssistLabel'))}</span><span class="ss-assist-badge">${escapeHtml(modeBadge)}</span></span>
+          <button class="ss-modal-close" id="ss-assist-dismiss">${escapeHtml(tr('close'))}</button>
+        </div>
+        <div class="ss-assist-row">
+          <span class="ss-assist-query" title="${escapeHtml(res.correctedQuery)}">${escapeHtml(res.correctedQuery)}</span>
+          <div class="ss-modal-actions">
+            <button class="ss-btn-secondary" id="ss-assist-apply">${escapeHtml(tr('smartAssistApply'))}</button>
+            <button class="ss-btn-primary" id="ss-assist-go">${escapeHtml(tr('smartAssistSearch'))}</button>
+          </div>
+        </div>
+        ${chipsHtml ? `<div class="ss-chip-grid">${chipsHtml}</div>` : ''}
+        ${res.coachingTip ? `<div class="ss-assist-tip"><strong>${escapeHtml(tr('smartAssistTipLabel'))}:</strong> ${escapeHtml(res.coachingTip)}</div>` : ''}
+      `;
+      assistBox.querySelector('#ss-assist-dismiss')?.addEventListener('click', () => assistBox.classList.add('hidden'));
+      assistBox.querySelector('#ss-assist-apply')?.addEventListener('click', () => {
+        if (input) {
+          input.value = res.correctedQuery;
+          modalQuery = res.correctedQuery;
+          updateModalPreview(Intent.analyzeQuery(modalQuery, settings));
+          input.focus();
+        }
+      });
+      assistBox.querySelector('#ss-assist-go')?.addEventListener('click', async () => {
+        closeModal();
+        await safeSendMessage({
+          type: 'SWITCH_ENGINE',
+          engineId: res.recommendedEngineId,
+          query: res.correctedQuery,
+        });
+      });
+      assistBox.querySelectorAll('[data-assist-suggest]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const s = chip.getAttribute('data-assist-suggest') || '';
+          if (input) {
+            input.value = s;
+            modalQuery = s;
+            updateModalPreview(Intent.analyzeQuery(modalQuery, settings));
+            input.focus();
+          }
+        });
+      });
+    });
     autoBtn?.addEventListener('click', async () => {
       const q = (input ? input.value : modalQuery).trim();
       if (!q) return;

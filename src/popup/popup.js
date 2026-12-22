@@ -13,6 +13,8 @@
     themeToggleBtn: document.getElementById('themeToggleBtn'),
     queryInput: document.getElementById('queryInput'),
     searchLeadingIcon: document.getElementById('searchLeadingIcon'),
+    smartAssistBtn: document.getElementById('smartAssistBtn'),
+    assistPanel: document.getElementById('assistPanel'),
     clearQueryBtn: document.getElementById('clearQueryBtn'),
     aiStatusBtn: document.getElementById('aiStatusBtn'),
     safeSearchBtn: document.getElementById('safeSearchBtn'),
@@ -52,6 +54,7 @@
   function hydrateStaticIcons() {
     els.brandLogo.innerHTML = Icons.svg('brand', 16);
     els.searchLeadingIcon.innerHTML = Icons.svg('search', 14);
+    els.smartAssistBtn.innerHTML = Icons.svg('wand', 13);
     els.clearQueryBtn.innerHTML = Icons.svg('x', 13);
     els.safeSearchBtn.innerHTML = Icons.svg('shield', 14);
     els.optionsBtn.innerHTML = Icons.svg('sliders', 14);
@@ -443,6 +446,122 @@
       newTab: openNew,
     });
     window.close();
+  });
+
+  function renderAssistLoading() {
+    els.assistPanel.classList.remove('hidden');
+    els.assistPanel.innerHTML = `
+      <div class="assist-head">
+        <span class="assist-title">${Icons.svg('wand', 12)}<span>${escapeHtml(tr('smartAssistLabel'))}</span></span>
+        <button class="link-btn" id="assistCloseBtn">${escapeHtml(tr('close'))}</button>
+      </div>
+      <div class="assist-tip">${escapeHtml(tr('smartAssistLoading'))}</div>
+    `;
+    document.getElementById('assistCloseBtn')?.addEventListener('click', () => els.assistPanel.classList.add('hidden'));
+  }
+
+  function renderAssistResult(res) {
+    els.assistPanel.classList.remove('hidden');
+    if (!res || !res.ok) {
+      els.assistPanel.innerHTML = `
+        <div class="assist-head">
+          <span class="assist-title">${Icons.svg('wand', 12)}<span>${escapeHtml(tr('smartAssistLabel'))}</span></span>
+          <button class="link-btn" id="assistCloseBtn">${escapeHtml(tr('close'))}</button>
+        </div>
+        <div class="assist-tip">${escapeHtml((res && res.error) || tr('smartAssistEmptyQuery'))}</div>
+      `;
+      document.getElementById('assistCloseBtn')?.addEventListener('click', () => els.assistPanel.classList.add('hidden'));
+      return;
+    }
+
+    const modeBadge = res.usedAi
+      ? `${tr('smartAssistAiMode')} · ${res.provider}`
+      : tr('smartAssistLocalMode');
+    const suggestions = Array.isArray(res.suggestions) ? res.suggestions.slice(0, 3) : [];
+    const tipHtml = res.coachingTip
+      ? `<div class="assist-tip"><strong>${escapeHtml(tr('smartAssistTipLabel'))}:</strong> ${escapeHtml(res.coachingTip)}</div>`
+      : '';
+    const setupHtml = res.needsSetup
+      ? `<div class="assist-warn">${escapeHtml(tr('smartAssistSetupHint'))} <button class="link-btn" id="assistSetupBtn">${escapeHtml(tr('settings'))}</button></div>`
+      : res.warning
+        ? `<div class="assist-warn">${escapeHtml(res.warning)}</div>`
+        : '';
+
+    els.assistPanel.innerHTML = `
+      <div class="assist-head">
+        <span class="assist-title">${Icons.svg('wand', 12)}<span>${escapeHtml(tr('smartAssistLabel'))}</span><span class="assist-badge">${escapeHtml(modeBadge)}</span></span>
+        <button class="link-btn" id="assistCloseBtn">${escapeHtml(tr('close'))}</button>
+      </div>
+      <div class="assist-corrected">
+        <span class="assist-corrected-text" title="${escapeHtml(res.correctedQuery)}">${escapeHtml(res.correctedQuery)}</span>
+        <div class="assist-mini-actions">
+          <button class="assist-mini-btn" id="assistApplyBtn">${escapeHtml(tr('smartAssistApply'))}</button>
+          <button class="assist-mini-btn primary" id="assistSearchBtn">${escapeHtml(tr('smartAssistSearch'))}</button>
+        </div>
+      </div>
+      ${
+        suggestions.length
+          ? `<div class="assist-chips">${suggestions
+              .map(
+                (s) =>
+                  `<button class="assist-chip" data-suggest="${escapeHtml(s)}" title="${escapeHtml(s)}">${escapeHtml(s)}</button>`
+              )
+              .join('')}</div>`
+          : ''
+      }
+      ${tipHtml}
+      ${setupHtml}
+    `;
+
+    document.getElementById('assistCloseBtn')?.addEventListener('click', () => els.assistPanel.classList.add('hidden'));
+    document.getElementById('assistSetupBtn')?.addEventListener('click', () => openOptions('ai'));
+    document.getElementById('assistApplyBtn')?.addEventListener('click', () => {
+      els.queryInput.value = res.correctedQuery;
+      refreshAnalysis();
+      els.queryInput.focus();
+    });
+    document.getElementById('assistSearchBtn')?.addEventListener('click', async () => {
+      const openNew = !(activeTab && activeTab.url && activeTab.url.startsWith('http'));
+      await sendMsg({
+        type: 'SWITCH_ENGINE',
+        engineId: res.recommendedEngineId,
+        query: res.correctedQuery,
+        tabId: activeTab ? activeTab.id : undefined,
+        newTab: openNew ? true : undefined,
+      });
+      window.close();
+    });
+    els.assistPanel.querySelectorAll('.assist-chip').forEach((chip) => {
+      chip.addEventListener('click', async (ev) => {
+        const s = chip.getAttribute('data-suggest') || '';
+        els.queryInput.value = s;
+        refreshAnalysis();
+        if (ev.ctrlKey || ev.metaKey) {
+          await sendMsg({
+            type: 'SWITCH_ENGINE',
+            engineId: res.recommendedEngineId,
+            query: s,
+            tabId: activeTab ? activeTab.id : undefined,
+            newTab: true,
+          });
+          window.close();
+        } else {
+          els.queryInput.focus();
+        }
+      });
+    });
+  }
+
+  els.smartAssistBtn.addEventListener('click', async () => {
+    const q = getQuery();
+    if (!q) {
+      renderAssistResult({ ok: false, error: tr('smartAssistEmptyQuery') });
+      els.queryInput.focus();
+      return;
+    }
+    renderAssistLoading();
+    const res = await sendMsg({ type: 'RUN_SMART_ASSIST', query: q });
+    renderAssistResult(res);
   });
 
   els.aiPilotBtn.addEventListener('click', async () => {
