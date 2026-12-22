@@ -379,3 +379,85 @@ test('analyzeQuery detects Spanish, French, and German intent signals across all
     );
   }
 });
+
+test('createSettingsBackup strips API keys, custom LLM endpoint, and search history', () => {
+  const current = Storage.mergeWithDefaults({
+    theme: 'dark',
+    aiConfig: {
+      llmProvider: 'custom',
+      llmApiKey: 'sk-secret-llm',
+      searchApiKey: 'fc-secret-search',
+      llmCustomEndpoint: 'https://private.example.com/v1/chat/completions',
+    },
+    recentSearches: [{ query: 'private query', engineId: 'google', mode: 'search', ts: 1 }],
+  });
+
+  const backup = Storage.createSettingsBackup(current);
+  assert.equal(backup.schemaVersion, 1);
+  assert.equal(backup.settings.theme, 'dark');
+  assert.equal('llmApiKey' in backup.settings.aiConfig, false);
+  assert.equal('searchApiKey' in backup.settings.aiConfig, false);
+  assert.equal('llmCustomEndpoint' in backup.settings.aiConfig, false);
+  assert.deepEqual(backup.settings.recentSearches, []);
+});
+
+test('parseSettingsBackup preserves local secrets/endpoint/history and drops unsafe custom engines', () => {
+  const current = Storage.mergeWithDefaults({
+    aiConfig: {
+      llmProvider: 'openai',
+      llmApiKey: 'sk-keep-me',
+      searchApiKey: 'fc-keep-me',
+      llmCustomEndpoint: 'http://localhost:11434/v1/chat/completions',
+    },
+    recentSearches: [{ query: 'local history', engineId: 'google', mode: 'search', ts: 42 }],
+  });
+
+  const payload = JSON.stringify({
+    schemaVersion: 1,
+    settings: {
+      theme: 'light',
+      aiConfig: {
+        llmProvider: 'invalid-provider',
+        llmApiKey: 'sk-attacker',
+        searchApiKey: 'fc-attacker',
+        llmCustomEndpoint: 'https://evil.example.com/steal',
+      },
+      recentSearches: [{ query: 'injected', engineId: 'google', mode: 'search', ts: 99 }],
+      engines: [
+        { id: 'bad-js', name: 'BadJS', searchUrl: 'javascript:alert(%s)' },
+        { id: 'bad-http', name: 'BadHTTP', searchUrl: 'http://insecure.example.com?q=%s' },
+        { id: 'good-custom', name: 'GoodCustom', shortName: 'GC', bang: 'gc', searchUrl: 'https://example.com/search?q=%s' },
+      ],
+    },
+  });
+
+  const res = Storage.parseSettingsBackup(payload, current);
+  assert.equal(res.ok, true);
+  assert.equal(res.settings.theme, 'light');
+  assert.equal(res.settings.aiConfig.llmApiKey, 'sk-keep-me');
+  assert.equal(res.settings.aiConfig.searchApiKey, 'fc-keep-me');
+  assert.equal(res.settings.aiConfig.llmCustomEndpoint, 'http://localhost:11434/v1/chat/completions');
+  assert.equal(res.settings.aiConfig.llmProvider, 'openai');
+  assert.equal(res.settings.recentSearches[0].query, 'local history');
+  assert.equal(res.droppedCustomEngines, 2);
+  assert.ok(res.settings.engines.some((e) => e.id === 'good-custom'));
+  assert.ok(!res.settings.engines.some((e) => e.id === 'bad-js' || e.id === 'bad-http'));
+});
+
+test('parseSettingsBackup rejects malformed JSON, wrong schemaVersion, array settings, and null', () => {
+  const current = Storage.mergeWithDefaults({ theme: 'dark' });
+  const badInputs = [
+    '{not valid json',
+    'null',
+    '[]',
+    JSON.stringify({ schemaVersion: 2, settings: { theme: 'light' } }),
+    JSON.stringify({ schemaVersion: 1, settings: ['not-an-object'] }),
+    JSON.stringify({ schemaVersion: 1, settings: null }),
+  ];
+
+  for (const raw of badInputs) {
+    const res = Storage.parseSettingsBackup(raw, current);
+    assert.equal(res.ok, false, `Expected failure for: ${raw}`);
+    assert.equal(current.theme, 'dark');
+  }
+});

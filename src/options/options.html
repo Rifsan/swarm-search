@@ -424,28 +424,28 @@
           </div>
         </div>
 
-        <div class="card danger-zone">
-          <div class="card">
-            <h3>Settings Backup &amp; Restore</h3>
-            <p>
-              Export your settings as a backup or
-              import a previous backup.
-            </p>
-            <div class="danger-actions">
-              <button id="exportSettingsBtn" class="btn-secondary">
-                Export Settings
-              </button>
-              <button id="importSettingsBtn" class="btn-secondary">
-                Import Settings
-              </button>
-              <input
-                type="file"
-                id="importSettingsFile"
-                accept=".json,application/json"
-                hidden
-              />
-            </div>
+        <div class="card">
+          <h3 data-i18n="backupTitle">Settings Backup &amp; Restore</h3>
+          <p class="card-sub" data-i18n="backupDesc">
+            Export your settings as JSON (API keys excluded) or restore a previous backup without overwriting local keys.
+          </p>
+          <div class="danger-actions">
+            <button id="exportSettingsBtn" type="button" class="btn-secondary" data-i18n="exportSettingsBtn">
+              Export Settings
+            </button>
+            <button id="importSettingsBtn" type="button" class="btn-secondary" data-i18n="importSettingsBtn">
+              Import Settings
+            </button>
+            <input
+              type="file"
+              id="importSettingsFile"
+              accept=".json,application/json"
+              hidden
+            />
           </div>
+        </div>
+
+        <div class="card danger-zone">
           <h3 data-i18n="dangerTitle">Data &amp; Reset</h3>
           <div class="danger-actions">
             <button id="clearHistoryBtn" class="btn-secondary" data-i18n="clearHistoryBtn">Clear Search History</button>

@@ -235,10 +235,103 @@
     await saveSettings({ recentSearches: deduped });
   }
 
+  function isPlainObject(value) {
+    return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  function stripDangerousKeys(obj) {
+    const out = {};
+    for (const [k, v] of Object.entries(obj)) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+      out[k] = v;
+    }
+    return out;
+  }
+
+  function createSettingsBackup(currentSettings) {
+    const safe = mergeWithDefaults(currentSettings);
+    if (safe.aiConfig && typeof safe.aiConfig === 'object') {
+      delete safe.aiConfig.llmApiKey;
+      delete safe.aiConfig.searchApiKey;
+      delete safe.aiConfig.llmCustomEndpoint;
+    }
+    safe.recentSearches = [];
+    return {
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      settings: safe,
+    };
+  }
+
+  function parseSettingsBackup(rawJsonText, currentSettings) {
+    let parsed;
+    try {
+      parsed = JSON.parse(String(rawJsonText || ''));
+    } catch (_) {
+      return { ok: false, error: 'Invalid JSON.' };
+    }
+
+    if (
+      !isPlainObject(parsed) ||
+      parsed.schemaVersion !== 1 ||
+      !isPlainObject(parsed.settings)
+    ) {
+      return { ok: false, error: 'Invalid backup schema.' };
+    }
+
+    const current = mergeWithDefaults(currentSettings);
+    const sanitized = stripDangerousKeys(parsed.settings);
+    let droppedCustomEngines = 0;
+
+    if (Array.isArray(sanitized.engines)) {
+      const defaults = enginesMod ? clone(enginesMod.DEFAULT_ENGINES) : [];
+      const defaultIds = new Set(defaults.map((e) => e.id));
+      sanitized.engines = sanitized.engines.filter((item) => {
+        if (!isPlainObject(item) || typeof item.id !== 'string' || !item.id.trim()) {
+          return false;
+        }
+        if (defaultIds.has(item.id)) return true;
+        if (enginesMod && typeof enginesMod.validateCustomEngineUrl === 'function') {
+          const check = enginesMod.validateCustomEngineUrl(item.searchUrl);
+          if (!check.valid) {
+            droppedCustomEngines += 1;
+            return false;
+          }
+        }
+        return true;
+      });
+    }
+
+    if (isPlainObject(sanitized.aiConfig)) {
+      sanitized.aiConfig = stripDangerousKeys(sanitized.aiConfig);
+    }
+
+    const merged = mergeWithDefaults(sanitized);
+
+    const validLlmProviders = ['gemini', 'openai', 'openrouter', 'groq', 'perplexity', 'custom'];
+    if (!validLlmProviders.includes(merged.aiConfig.llmProvider)) {
+      merged.aiConfig.llmProvider = current.aiConfig.llmProvider || 'gemini';
+    }
+    const validSearchProviders = ['firecrawl', 'tavily'];
+    if (!validSearchProviders.includes(merged.aiConfig.searchApiProvider)) {
+      merged.aiConfig.searchApiProvider = current.aiConfig.searchApiProvider || 'firecrawl';
+    }
+
+    // Never allow imported JSON to overwrite local API keys, custom endpoint, or search history
+    merged.aiConfig.llmApiKey = current.aiConfig.llmApiKey || '';
+    merged.aiConfig.searchApiKey = current.aiConfig.searchApiKey || '';
+    merged.aiConfig.llmCustomEndpoint = current.aiConfig.llmCustomEndpoint || '';
+    merged.recentSearches = current.recentSearches;
+
+    return { ok: true, settings: merged, droppedCustomEngines };
+  }
+
   const api = {
     STORAGE_KEY,
     DEFAULT_SETTINGS,
     mergeWithDefaults,
+    createSettingsBackup,
+    parseSettingsBackup,
     loadSettings,
     saveSettings,
     resetSettings,

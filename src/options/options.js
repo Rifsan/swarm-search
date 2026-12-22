@@ -645,16 +645,9 @@
     document.getElementById('openNewTabSetting').checked = Boolean(settings.openSwitchInNewTab);
     document.getElementById('safeSearchSetting').checked = Boolean(settings.safeSearch);
   }
-  function exportSettings() {
-    const backupSettings = JSON.parse(JSON.stringify(settings));
-    if (backupSettings.aiConfig) {
-      delete backupSettings.aiConfig.llmApiKey;
-      delete backupSettings.aiConfig.searchApiKey;
-    }
-    const backupData = {
-      schemaVersion: 1,
-      settings: backupSettings
-    };
+  async function exportSettings() {
+    const current = await Storage.loadSettings();
+    const backupData = Storage.createSettingsBackup(current);
     const blob = new Blob(
       [JSON.stringify(backupData, null, 2)],
       { type: 'application/json' }
@@ -664,8 +657,8 @@
     link.href = url;
     link.download = 'swarmsearch-settings-backup.json';
     link.click();
-    URL.revokeObjectURL(url);
-    showToast('Settings exported successfully!');
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(tr('toastSettingsExported'));
   }
   document.getElementById('exportSettingsBtn').addEventListener('click', exportSettings);
 
@@ -679,27 +672,17 @@
       if (!file) return;
       try {
         const text = await file.text();
-        const backupData = JSON.parse(text);
-        if (
-          backupData.schemaVersion !== 1 ||
-          !backupData.settings ||
-          typeof backupData.settings !== 'object' ||
-          Array.isArray(backupData.settings)
-        ) {
-          throw new Error('Invalid backup file.');
+        const current = await Storage.loadSettings();
+        const result = Storage.parseSettingsBackup(text, current);
+        if (!result.ok) {
+          showToast(tr('toastImportFailed'));
+          return;
         }
-        const importedSettings = Storage.mergeWithDefaults(
-          backupData.settings
-        );
-        importedSettings.aiConfig.llmApiKey =
-          settings.aiConfig.llmApiKey || '';
-        importedSettings.aiConfig.searchApiKey =
-          settings.aiConfig.searchApiKey || '';
-        settings = await Storage.saveSettings(importedSettings);
+        settings = await Storage.saveSettings(result.settings);
         renderAll();
-        showToast('Settings imported successfully!');
-      } catch (error) {
-        showToast('Import failed: Invalid backup file.');
+        showToast(tr('toastSettingsImported'));
+      } catch (_) {
+        showToast(tr('toastImportFailed'));
       } finally {
         event.target.value = '';
       }
