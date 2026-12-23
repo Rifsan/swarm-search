@@ -87,3 +87,8 @@ SwarmSearch is free and open-source. If you find it useful and want to support o
 - **Privacy Policy:** See [PRIVACY.md](PRIVACY.md). No developer backend, no analytics, no tracking.
 - **License:** [MIT License](LICENSE) — Copyright (c) 2026 Rifsan Zero.
 - **Disclaimer:** SwarmSearch is an independent open-source project and is not affiliated with Google, Microsoft/Bing, Brave, DuckDuckGo, Perplexity, GitHub, Stack Overflow, Reddit, YouTube, Wikipedia, Firecrawl, Tavily, OpenAI, or any third-party provider.
+
+## Contributors
+
+- [@Rifsan](https://github.com/Rifsan) — Author & Maintainer
+- [@b4its](https://github.com/b4its) — Contributor
